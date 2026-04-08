@@ -1,0 +1,297 @@
+<?php
+
+namespace App\Controller\Api;
+
+use App\Entity\Post;
+use App\Entity\User;
+use App\Repository\CategoryRepository;
+use App\Repository\PostRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/api/posts')]
+class PostController extends AbstractController
+{
+    #[Route('', name: 'api_post_index', methods: ['GET'])]
+    public function index(
+        Request $request,
+        PostRepository $postRepository,
+        CategoryRepository $categoryRepository
+    ): JsonResponse {
+        $categoryId = $request->query->get('category_id');
+
+        if ($categoryId !== null && $categoryId !== '') {
+            $category = $categoryRepository->find((int) $categoryId);
+
+            if (!$category) {
+                return $this->json([
+                    'message' => 'Категорію не знайдено.'
+                ], 404);
+            }
+
+            $posts = $postRepository->findBy(
+                ['category' => $category],
+                ['id' => 'DESC']
+            );
+        } else {
+            $posts = $postRepository->findBy([], ['id' => 'DESC']);
+        }
+
+        $data = [];
+
+        foreach ($posts as $post) {
+            $data[] = $this->formatPost($post);
+        }
+
+        return $this->json($data);
+    }
+
+    #[Route('/{id}', name: 'api_post_show', methods: ['GET'])]
+    public function show(?Post $post): JsonResponse
+    {
+        if (!$post) {
+            return $this->json([
+                'message' => 'Пост не знайдено.'
+            ], 404);
+        }
+
+        return $this->json($this->formatPost($post));
+    }
+
+    #[Route('', name: 'api_post_create', methods: ['POST'])]
+    public function create(
+        Request $request,
+        CategoryRepository $categoryRepository,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            return $this->json([
+                'message' => 'Користувач не авторизований.'
+            ], 401);
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!is_array($data)) {
+            return $this->json([
+                'message' => 'Невірний JSON формат.'
+            ], 400);
+        }
+
+        $validationErrors = $this->validatePostData($data);
+
+        if (!empty($validationErrors)) {
+            return $this->json([
+                'errors' => $validationErrors
+            ], 422);
+        }
+
+        $category = $categoryRepository->find((int) $data['category_id']);
+
+        if (!$category) {
+            return $this->json([
+                'errors' => [
+                    'category_id' => ['Категорію не знайдено.']
+                ]
+            ], 422);
+        }
+
+        $post = new Post();
+        $post->setTitle($data['title']);
+        $post->setContent($data['content']);
+        $post->setImage($this->normalizeImage($data['image'] ?? null));
+        $post->setAuthor($user);
+        $post->setCategory($category);
+        $post->setCreatedAt(new \DateTimeImmutable());
+
+        $entityManager->persist($post);
+        $entityManager->flush();
+
+        return $this->json([
+            'message' => 'Пост успішно створено.',
+            'post' => $this->formatPost($post),
+        ], 201);
+    }
+
+    #[Route('/{id}', name: 'api_post_update', methods: ['PUT'])]
+    public function update(
+        ?Post $post,
+        Request $request,
+        CategoryRepository $categoryRepository,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        if (!$post) {
+            return $this->json([
+                'message' => 'Пост не знайдено.'
+            ], 404);
+        }
+
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            return $this->json([
+                'message' => 'Користувач не авторизований.'
+            ], 401);
+        }
+
+        if (!$this->canManagePost($user, $post)) {
+            return $this->json([
+                'message' => 'У вас немає прав для редагування цього поста.'
+            ], 403);
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!is_array($data)) {
+            return $this->json([
+                'message' => 'Невірний JSON формат.'
+            ], 400);
+        }
+
+        $validationErrors = $this->validatePostData($data);
+
+        if (!empty($validationErrors)) {
+            return $this->json([
+                'errors' => $validationErrors
+            ], 422);
+        }
+
+        $category = $categoryRepository->find((int) $data['category_id']);
+
+        if (!$category) {
+            return $this->json([
+                'errors' => [
+                    'category_id' => ['Категорію не знайдено.']
+                ]
+            ], 422);
+        }
+
+        $post->setTitle($data['title']);
+        $post->setContent($data['content']);
+        $post->setImage($this->normalizeImage($data['image'] ?? null));
+        $post->setCategory($category);
+        $post->setUpdatedAt(new \DateTimeImmutable());
+
+        $entityManager->flush();
+
+        return $this->json([
+            'message' => 'Пост успішно оновлено.',
+            'post' => $this->formatPost($post),
+        ]);
+    }
+
+    #[Route('/{id}', name: 'api_post_delete', methods: ['DELETE'])]
+    public function delete(
+        ?Post $post,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        if (!$post) {
+            return $this->json([
+                'message' => 'Пост не знайдено.'
+            ], 404);
+        }
+
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            return $this->json([
+                'message' => 'Користувач не авторизований.'
+            ], 401);
+        }
+
+        if (!$this->canManagePost($user, $post)) {
+            return $this->json([
+                'message' => 'У вас немає прав для видалення цього поста.'
+            ], 403);
+        }
+
+        $entityManager->remove($post);
+        $entityManager->flush();
+
+        return $this->json([
+            'message' => 'Пост успішно видалено.'
+        ]);
+    }
+
+    private function validatePostData(array $data): array
+    {
+        $errors = [];
+
+        $title = trim((string) ($data['title'] ?? ''));
+        $content = trim((string) ($data['content'] ?? ''));
+
+        if ($title === '') {
+            $errors['title'][] = 'Заголовок є обов’язковим.';
+        } elseif (mb_strlen($title) < 3) {
+            $errors['title'][] = 'Заголовок повинен містити мінімум 3 символи.';
+        } elseif (mb_strlen($title) > 255) {
+            $errors['title'][] = 'Заголовок не може бути довшим за 255 символів.';
+        }
+
+        if ($content === '') {
+            $errors['content'][] = 'Текст поста є обов’язковим.';
+        } elseif (mb_strlen($content) < 10) {
+            $errors['content'][] = 'Текст поста повинен містити мінімум 10 символів.';
+        }
+
+        if (!array_key_exists('category_id', $data) || (string) $data['category_id'] === '') {
+            $errors['category_id'][] = 'Категорія є обов’язковою.';
+        }
+
+        if (array_key_exists('image', $data) && $data['image'] !== null) {
+            $image = trim((string) $data['image']);
+
+            if ($image !== '' && mb_strlen($image) > 255) {
+                $errors['image'][] = 'Поле image не може бути довшим за 255 символів.';
+            }
+        }
+
+        return $errors;
+    }
+
+    private function normalizeImage(mixed $image): ?string
+    {
+        if ($image === null) {
+            return null;
+        }
+
+        $image = trim((string) $image);
+
+        return $image === '' ? null : $image;
+    }
+
+    private function canManagePost(User $user, Post $post): bool
+    {
+        if (in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+            return true;
+        }
+
+        return $post->getAuthor()?->getId() === $user->getId();
+    }
+
+    private function formatPost(Post $post): array
+    {
+        return [
+            'id' => $post->getId(),
+            'title' => $post->getTitle(),
+            'content' => $post->getContent(),
+            'image' => $post->getImage(),
+            'createdAt' => $post->getCreatedAt()?->format('Y-m-d H:i:s'),
+            'updatedAt' => $post->getUpdatedAt()?->format('Y-m-d H:i:s'),
+            'author' => [
+                'id' => $post->getAuthor()?->getId(),
+                'name' => $post->getAuthor()?->getName(),
+                'email' => $post->getAuthor()?->getEmail(),
+            ],
+            'category' => [
+                'id' => $post->getCategory()?->getId(),
+                'name' => $post->getCategory()?->getName(),
+            ],
+        ];
+    }
+}

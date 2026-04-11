@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 use App\Entity\Post;
 use App\Entity\User;
 use App\Repository\CategoryRepository;
+use App\Repository\PostLikeRepository;
 use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +20,8 @@ class PostController extends AbstractController
     public function index(
         Request $request,
         PostRepository $postRepository,
-        CategoryRepository $categoryRepository
+        CategoryRepository $categoryRepository,
+        PostLikeRepository $postLikeRepository
     ): JsonResponse {
         $categoryId = $request->query->get('category_id');
 
@@ -32,10 +34,7 @@ class PostController extends AbstractController
                 ], 404);
             }
 
-            $posts = $postRepository->findBy(
-                ['category' => $category],
-                ['id' => 'DESC']
-            );
+            $posts = $postRepository->findBy(['category' => $category], ['id' => 'DESC']);
         } else {
             $posts = $postRepository->findBy([], ['id' => 'DESC']);
         }
@@ -43,14 +42,14 @@ class PostController extends AbstractController
         $data = [];
 
         foreach ($posts as $post) {
-            $data[] = $this->formatPost($post);
+            $data[] = $this->formatPost($post, $postLikeRepository);
         }
 
         return $this->json($data);
     }
 
     #[Route('/{id}', name: 'api_post_show', methods: ['GET'])]
-    public function show(?Post $post): JsonResponse
+    public function show(?Post $post, PostLikeRepository $postLikeRepository): JsonResponse
     {
         if (!$post) {
             return $this->json([
@@ -58,14 +57,15 @@ class PostController extends AbstractController
             ], 404);
         }
 
-        return $this->json($this->formatPost($post));
+        return $this->json($this->formatPost($post, $postLikeRepository));
     }
 
     #[Route('', name: 'api_post_create', methods: ['POST'])]
     public function create(
         Request $request,
         CategoryRepository $categoryRepository,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        PostLikeRepository $postLikeRepository
     ): JsonResponse {
         $user = $this->getUser();
 
@@ -114,7 +114,7 @@ class PostController extends AbstractController
 
         return $this->json([
             'message' => 'Пост успішно створено.',
-            'post' => $this->formatPost($post),
+            'post' => $this->formatPost($post, $postLikeRepository),
         ], 201);
     }
 
@@ -123,7 +123,8 @@ class PostController extends AbstractController
         ?Post $post,
         Request $request,
         CategoryRepository $categoryRepository,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        PostLikeRepository $postLikeRepository
     ): JsonResponse {
         if (!$post) {
             return $this->json([
@@ -181,7 +182,7 @@ class PostController extends AbstractController
 
         return $this->json([
             'message' => 'Пост успішно оновлено.',
-            'post' => $this->formatPost($post),
+            'post' => $this->formatPost($post, $postLikeRepository),
         ]);
     }
 
@@ -274,8 +275,15 @@ class PostController extends AbstractController
         return $post->getAuthor()?->getId() === $user->getId();
     }
 
-    private function formatPost(Post $post): array
+    private function formatPost(Post $post, PostLikeRepository $postLikeRepository): array
     {
+        $currentUser = $this->getUser();
+        $likedByCurrentUser = false;
+
+        if ($currentUser instanceof User) {
+            $likedByCurrentUser = $postLikeRepository->findUserLikeForPost($currentUser, $post) !== null;
+        }
+
         return [
             'id' => $post->getId(),
             'title' => $post->getTitle(),
@@ -292,6 +300,8 @@ class PostController extends AbstractController
                 'id' => $post->getCategory()?->getId(),
                 'name' => $post->getCategory()?->getName(),
             ],
+            'likesCount' => $postLikeRepository->countByPost($post),
+            'likedByCurrentUser' => $likedByCurrentUser,
         ];
     }
 }

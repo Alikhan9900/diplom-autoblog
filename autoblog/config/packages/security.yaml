@@ -36,4 +36,5 @@ security:
         - { path: ^/api/posts/\d+$, methods: [GET], roles: PUBLIC_ACCESS }
         - { path: ^/api/posts/\d+/comments$, methods: [GET], roles: PUBLIC_ACCESS }
         - { path: ^/api/categories$, methods: [GET], roles: PUBLIC_ACCESS }
+        - { path: ^/api/categories/\d+$, methods: [GET], roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }

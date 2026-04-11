@@ -270,9 +270,15 @@
       <path value="$PROJECT_DIR$/autoblog/vendor/symfony/http-foundation" />
       <path value="$PROJECT_DIR$/autoblog/vendor/symfony/framework-bundle" />
       <path value="$PROJECT_DIR$/autoblog/vendor/symfony/flex" />
+      <path value="$PROJECT_DIR$/autoblog/vendor/sebastian/git-state" />
     </include_path>
   </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.4" />
+  <component name="PhpStan">
+    <PhpStan_settings>
+      <phpstan_by_interpreter asDefaultInterpreter="true" interpreter_id="5cf7e80b-5333-485a-afe8-e8c416b23f53" timeout="60000" />
+    </PhpStan_settings>
+  </component>
   <component name="PhpStanOptionsConfiguration">
     <option name="transferred" value="true" />
   </component>
@@ -280,6 +286,11 @@
     <phpunit_settings>
       <PhpUnitSettings custom_loader_path="$PROJECT_DIR$/autoblog-api/vendor/autoload.php" />
     </phpunit_settings>
+  </component>
+  <component name="Psalm">
+    <Psalm_settings>
+      <psalm_fixer_by_interpreter asDefaultInterpreter="true" interpreter_id="5cf7e80b-5333-485a-afe8-e8c416b23f53" timeout="60000" />
+    </Psalm_settings>
   </component>
   <component name="PsalmOptionsConfiguration">
     <option name="transferred" value="true" />

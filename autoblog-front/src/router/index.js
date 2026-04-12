@@ -4,6 +4,7 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import PostView from '../views/PostView.vue'
 import ProfileView from '../views/ProfileView.vue'
+import CreatePostView from '../views/CreatePostView.vue'
 
 const router = createRouter({
     history: createWebHistory(),
@@ -32,6 +33,11 @@ const router = createRouter({
             path: '/profile',
             name: 'profile',
             component: ProfileView
+        },
+        {
+            path: '/create-post',
+            name: 'create-post',
+            component: CreatePostView
         }
     ]
 })

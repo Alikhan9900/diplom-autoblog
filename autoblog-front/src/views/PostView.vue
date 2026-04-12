@@ -21,6 +21,25 @@
         Прибрати лайк
       </button>
     </div>
+
+    <div v-if="isLoggedIn" class="comment-form-box">
+      <h2>Додати коментар</h2>
+
+      <form @submit.prevent="createComment" class="comment-form">
+        <textarea
+            v-model="commentText"
+            placeholder="Напиши свій коментар..."
+        ></textarea>
+
+        <button type="submit" :disabled="commentLoading">
+          {{ commentLoading ? 'Додавання...' : 'Додати коментар' }}
+        </button>
+      </form>
+
+      <p v-if="commentError" class="error">{{ commentError }}</p>
+    </div>
+
+    <CommentList :comments="comments" />
   </div>
 </template>
 
@@ -28,19 +47,37 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api/axios'
+import CommentList from '../components/CommentList.vue'
 
 const route = useRoute()
 
 const post = ref(null)
+const comments = ref([])
+const commentText = ref('')
 const loading = ref(true)
 const error = ref('')
+const commentError = ref('')
+const commentLoading = ref(false)
 
 const isLoggedIn = computed(() => !!localStorage.getItem('token'))
 
 async function fetchPost() {
+  const response = await api.get(`/posts/${route.params.id}`)
+  post.value = response.data
+}
+
+async function fetchComments() {
+  const response = await api.get(`/posts/${route.params.id}/comments`)
+  comments.value = response.data
+}
+
+async function loadPage() {
+  loading.value = true
+  error.value = ''
+
   try {
-    const response = await api.get(`/posts/${route.params.id}`)
-    post.value = response.data
+    await fetchPost()
+    await fetchComments()
   } catch (err) {
     error.value = 'Не вдалося завантажити пост.'
   } finally {
@@ -66,8 +103,37 @@ async function unlikePost() {
   }
 }
 
+async function createComment() {
+  commentError.value = ''
+  commentLoading.value = true
+
+  try {
+    await api.post(`/posts/${route.params.id}/comments`, {
+      content: commentText.value
+    })
+
+    commentText.value = ''
+    await fetchComments()
+  } catch (err) {
+    if (err.response?.data?.errors) {
+      const errors = err.response.data.errors
+      let messages = []
+
+      Object.values(errors).forEach((fieldErrors) => {
+        messages = messages.concat(fieldErrors)
+      })
+
+      commentError.value = messages.join(' ')
+    } else {
+      commentError.value = err.response?.data?.message || 'Не вдалося додати коментар.'
+    }
+  } finally {
+    commentLoading.value = false
+  }
+}
+
 onMounted(() => {
-  fetchPost()
+  loadPage()
 })
 </script>
 
@@ -91,6 +157,7 @@ onMounted(() => {
 .actions {
   display: flex;
   gap: 12px;
+  margin-bottom: 24px;
 }
 
 button {
@@ -103,6 +170,23 @@ button {
 
 .danger {
   background: #dc2626;
+}
+
+.comment-form-box {
+  margin-top: 30px;
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+textarea {
+  min-height: 100px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
 }
 
 .error {

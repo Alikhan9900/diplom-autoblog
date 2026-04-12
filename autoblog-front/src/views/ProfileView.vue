@@ -13,25 +13,82 @@
       <p><strong>Кількість коментарів:</strong> {{ user.commentsCount }}</p>
       <p><strong>Кількість лайків:</strong> {{ user.likesCount }}</p>
     </div>
+
+    <div v-if="user" class="profile-card">
+      <h2>Редагувати профіль</h2>
+
+      <form class="form" @submit.prevent="updateProfile">
+        <input v-model="form.name" type="text" placeholder="Ім’я" />
+        <input v-model="form.email" type="email" placeholder="Email" />
+
+        <button type="submit" :disabled="updateLoading">
+          {{ updateLoading ? 'Оновлення...' : 'Оновити профіль' }}
+        </button>
+      </form>
+
+      <p v-if="successMessage" class="success">{{ successMessage }}</p>
+      <p v-if="updateError" class="error">{{ updateError }}</p>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import api from '../api/axios'
 
 const user = ref(null)
 const loading = ref(true)
 const error = ref('')
+const updateError = ref('')
+const successMessage = ref('')
+const updateLoading = ref(false)
+
+const form = reactive({
+  name: '',
+  email: ''
+})
 
 async function fetchProfile() {
   try {
     const response = await api.get('/me')
     user.value = response.data
+    form.name = response.data.name
+    form.email = response.data.email
   } catch (err) {
     error.value = err.response?.data?.message || 'Не вдалося завантажити профіль.'
   } finally {
     loading.value = false
+  }
+}
+
+async function updateProfile() {
+  updateError.value = ''
+  successMessage.value = ''
+  updateLoading.value = true
+
+  try {
+    const response = await api.put('/me', {
+      name: form.name,
+      email: form.email
+    })
+
+    user.value = response.data.user
+    successMessage.value = response.data.message
+  } catch (err) {
+    if (err.response?.data?.errors) {
+      const errors = err.response.data.errors
+      let messages = []
+
+      Object.values(errors).forEach((fieldErrors) => {
+        messages = messages.concat(fieldErrors)
+      })
+
+      updateError.value = messages.join(' ')
+    } else {
+      updateError.value = err.response?.data?.message || 'Не вдалося оновити профіль.'
+    }
+  } finally {
+    updateLoading.value = false
   }
 }
 
@@ -44,6 +101,8 @@ onMounted(() => {
 .profile-page {
   max-width: 700px;
   margin: 0 auto;
+  display: grid;
+  gap: 20px;
 }
 
 .profile-card {
@@ -52,7 +111,32 @@ onMounted(() => {
   border-radius: 10px;
 }
 
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+input {
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 6px;
+}
+
 .error {
   color: red;
+}
+
+.success {
+  color: green;
 }
 </style>

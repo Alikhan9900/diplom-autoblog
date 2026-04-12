@@ -12,7 +12,10 @@
       {{ shortContent }}
     </p>
 
-    <router-link :to="`/posts/${post.id}`" class="read-more">
+    <router-link
+        :to="{ name: 'post', params: { id: post.id } }"
+        class="read-more"
+    >
       Читати далі
     </router-link>
   </div>

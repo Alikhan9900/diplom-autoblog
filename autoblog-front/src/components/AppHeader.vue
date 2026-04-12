@@ -5,30 +5,45 @@
 
       <nav class="nav">
         <router-link to="/">Головна</router-link>
-        <router-link to="/register">Реєстрація</router-link>
-        <router-link to="/login">Логін</router-link>
-        <router-link to="/profile">Профіль</router-link>
 
-        <button v-if="token" @click="logout" class="logout-btn">
-          Вийти
-        </button>
+        <template v-if="hasToken">
+          <router-link to="/create-post">Створити пост</router-link>
+          <router-link to="/profile">Профіль</router-link>
+          <button @click="logout" class="logout-btn">Вийти</button>
+        </template>
+
+        <template v-else>
+          <router-link to="/register">Реєстрація</router-link>
+          <router-link to="/login">Логін</router-link>
+        </template>
       </nav>
     </div>
   </header>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+const token = ref('')
 
-const token = computed(() => localStorage.getItem('token'))
+function updateToken() {
+  token.value = localStorage.getItem('token') || ''
+}
+
+const hasToken = computed(() => !!token.value)
 
 function logout() {
   localStorage.removeItem('token')
+  updateToken()
   router.push('/login')
 }
+
+onMounted(() => {
+  updateToken()
+  window.addEventListener('storage', updateToken)
+})
 </script>
 
 <style scoped>

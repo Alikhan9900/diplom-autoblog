@@ -271,6 +271,7 @@
       <path value="$PROJECT_DIR$/autoblog/vendor/symfony/framework-bundle" />
       <path value="$PROJECT_DIR$/autoblog/vendor/symfony/flex" />
       <path value="$PROJECT_DIR$/autoblog/vendor/sebastian/git-state" />
+      <path value="$PROJECT_DIR$/autoblog/vendor/nelmio/cors-bundle" />
     </include_path>
   </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.4" />

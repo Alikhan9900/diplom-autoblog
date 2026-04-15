@@ -24,6 +24,12 @@ class PostController extends AbstractController
         PostLikeRepository $postLikeRepository
     ): JsonResponse {
         $categoryId = $request->query->get('category_id');
+        $search = $request->query->get('search');
+        $sort = $request->query->get('sort', 'newest');
+        $page = max(1, (int) $request->query->get('page', 1));
+        $limit = max(1, min(20, (int) $request->query->get('limit', 6)));
+
+        $category = null;
 
         if ($categoryId !== null && $categoryId !== '') {
             $category = $categoryRepository->find((int) $categoryId);
@@ -33,19 +39,31 @@ class PostController extends AbstractController
                     'message' => 'Категорію не знайдено.'
                 ], 404);
             }
-
-            $posts = $postRepository->findBy(['category' => $category], ['id' => 'DESC']);
-        } else {
-            $posts = $postRepository->findBy([], ['id' => 'DESC']);
         }
+
+        $result = $postRepository->findByFilters(
+            $search,
+            $category,
+            $sort,
+            $page,
+            $limit
+        );
 
         $data = [];
 
-        foreach ($posts as $post) {
+        foreach ($result['items'] as $post) {
             $data[] = $this->formatPost($post, $postLikeRepository);
         }
 
-        return $this->json($data);
+        return $this->json([
+            'items' => $data,
+            'pagination' => [
+                'total' => $result['total'],
+                'page' => $result['page'],
+                'limit' => $result['limit'],
+                'pages' => $result['pages'],
+            ]
+        ]);
     }
 
     #[Route('/{id}', name: 'api_post_show', methods: ['GET'])]

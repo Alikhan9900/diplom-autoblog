@@ -43,12 +43,12 @@ async function fetchMyPosts() {
   try {
     const [profileResponse, postsResponse] = await Promise.all([
       api.get('/me'),
-      api.get('/posts')
+      api.get('/posts?limit=100')
     ])
 
     const myUserId = profileResponse.data.id
 
-    posts.value = postsResponse.data.filter((post) => post.author?.id === myUserId)
+    posts.value = postsResponse.data.items.filter((post) => post.author?.id === myUserId)
   } catch (err) {
     error.value = 'Не вдалося завантажити твої пости.'
   } finally {

@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-const props = defineProps({
+defineProps({
   categories: {
     type: Array,
     required: true
@@ -30,7 +30,8 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 function onChange(event) {
-  emit('update:modelValue', event.target.value)
+  const value = event.target.value
+  emit('update:modelValue', value === '' ? '' : Number(value))
 }
 </script>
 

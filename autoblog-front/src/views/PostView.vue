@@ -20,6 +20,19 @@
       <button v-else @click="unlikePost" class="danger">
         Прибрати лайк
       </button>
+
+      <template v-if="canManagePost">
+        <router-link
+            :to="{ name: 'edit-post', params: { id: post.id } }"
+            class="edit-link"
+        >
+          Редагувати
+        </router-link>
+
+        <button @click="deletePost" class="danger">
+          Видалити
+        </button>
+      </template>
     </div>
 
     <div v-if="isLoggedIn" class="comment-form-box">
@@ -45,21 +58,45 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import api from '../api/axios'
 import CommentList from '../components/CommentList.vue'
 
 const route = useRoute()
+const router = useRouter()
 
 const post = ref(null)
+const currentUser = ref(null)
 const comments = ref([])
 const commentText = ref('')
 const loading = ref(true)
 const error = ref('')
 const commentError = ref('')
 const commentLoading = ref(false)
+const isLoggedIn = ref(false)
 
-const isLoggedIn = computed(() => !!localStorage.getItem('token'))
+const canManagePost = computed(() => {
+  if (!post.value || !currentUser.value) return false
+
+  const isAuthor = currentUser.value.id === post.value.author?.id
+  const isAdmin = currentUser.value.roles?.includes('ROLE_ADMIN')
+
+  return isAuthor || isAdmin
+})
+
+async function fetchCurrentUser() {
+  if (!isLoggedIn.value) {
+    currentUser.value = null
+    return
+  }
+
+  try {
+    const response = await api.get('/me')
+    currentUser.value = response.data
+  } catch (err) {
+    currentUser.value = null
+  }
+}
 
 async function fetchPost() {
   const response = await api.get(`/posts/${route.params.id}`)
@@ -76,8 +113,11 @@ async function loadPage() {
   error.value = ''
 
   try {
-    await fetchPost()
-    await fetchComments()
+    await Promise.all([
+      fetchPost(),
+      fetchComments(),
+      fetchCurrentUser()
+    ])
   } catch (err) {
     error.value = 'Не вдалося завантажити пост.'
   } finally {
@@ -132,7 +172,21 @@ async function createComment() {
   }
 }
 
+async function deletePost() {
+  const confirmed = window.confirm('Ти впевнений, що хочеш видалити цей пост?')
+
+  if (!confirmed) return
+
+  try {
+    await api.delete(`/posts/${route.params.id}`)
+    router.push('/my-posts')
+  } catch (err) {
+    alert(err.response?.data?.message || 'Не вдалося видалити пост.')
+  }
+}
+
 onMounted(() => {
+  isLoggedIn.value = !!localStorage.getItem('token')
   loadPage()
 })
 </script>
@@ -158,6 +212,7 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   margin-bottom: 24px;
+  flex-wrap: wrap;
 }
 
 button {
@@ -170,6 +225,14 @@ button {
 
 .danger {
   background: #dc2626;
+}
+
+.edit-link {
+  display: inline-block;
+  background: #2563eb;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 6px;
 }
 
 .comment-form-box {

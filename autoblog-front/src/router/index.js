@@ -5,6 +5,9 @@ import RegisterView from '../views/RegisterView.vue'
 import PostView from '../views/PostView.vue'
 import ProfileView from '../views/ProfileView.vue'
 import CreatePostView from '../views/CreatePostView.vue'
+import MyPostsView from '../views/MyPostsView.vue'
+import EditPostView from '../views/EditPostView.vue'
+import CategoriesAdminView from '../views/CategoriesAdminView.vue'
 
 const router = createRouter({
     history: createWebHistory(),
@@ -32,14 +35,75 @@ const router = createRouter({
         {
             path: '/profile',
             name: 'profile',
-            component: ProfileView
+            component: ProfileView,
+            meta: { requiresAuth: true }
         },
         {
             path: '/create-post',
             name: 'create-post',
-            component: CreatePostView
+            component: CreatePostView,
+            meta: { requiresAuth: true }
+        },
+        {
+            path: '/my-posts',
+            name: 'my-posts',
+            component: MyPostsView,
+            meta: { requiresAuth: true }
+        },
+        {
+            path: '/posts/:id/edit',
+            name: 'edit-post',
+            component: EditPostView,
+            meta: { requiresAuth: true }
+        },
+        {
+            path: '/admin/categories',
+            name: 'admin-categories',
+            component: CategoriesAdminView,
+            meta: { requiresAuth: true, requiresAdmin: true }
         }
     ]
+})
+
+router.beforeEach(async (to, from, next) => {
+    const token = localStorage.getItem('token')
+
+    if (to.meta.requiresAuth && !token) {
+        next('/login')
+        return
+    }
+
+    if ((to.path === '/login' || to.path === '/register') && token) {
+        next('/')
+        return
+    }
+
+    if (to.meta.requiresAdmin) {
+        try {
+            const response = await fetch('http://127.0.0.1:8000/api/me', {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            })
+
+            if (!response.ok) {
+                next('/')
+                return
+            }
+
+            const user = await response.json()
+
+            if (!user.roles.includes('ROLE_ADMIN')) {
+                next('/')
+                return
+            }
+        } catch (error) {
+            next('/')
+            return
+        }
+    }
+
+    next()
 })
 
 export default router

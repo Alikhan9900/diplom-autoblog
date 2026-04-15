@@ -76,7 +76,6 @@ async function createPost() {
 
     successMessage.value = response.data.message
     router.push(`/posts/${response.data.post.id}`)
-
   } catch (err) {
     if (err.response?.data?.errors) {
       const errors = err.response.data.errors

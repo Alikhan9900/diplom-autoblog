@@ -1,0 +1,198 @@
+<template>
+  <div class="form-page">
+    <h1>Редагувати пост</h1>
+
+    <div v-if="pageLoading">Завантаження...</div>
+    <div v-else-if="accessDenied" class="error">
+      У тебе немає прав для редагування цього поста.
+    </div>
+
+    <form v-else class="form" @submit.prevent="updatePost">
+      <input v-model="form.title" type="text" placeholder="Заголовок" />
+
+      <textarea
+          v-model="form.content"
+          placeholder="Текст поста"
+      ></textarea>
+
+      <input
+          v-model="form.image"
+          type="text"
+          placeholder="Назва картинки або URL"
+      />
+
+      <select v-model="form.category_id">
+        <option value="">Оберіть категорію</option>
+        <option
+            v-for="category in categories"
+            :key="category.id"
+            :value="category.id"
+        >
+          {{ category.name }}
+        </option>
+      </select>
+
+      <button type="submit" :disabled="loading">
+        {{ loading ? 'Оновлення...' : 'Оновити пост' }}
+      </button>
+    </form>
+
+    <p v-if="successMessage" class="success">{{ successMessage }}</p>
+    <p v-if="error" class="error">{{ error }}</p>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import api from '../api/axios'
+
+const route = useRoute()
+const router = useRouter()
+
+const loading = ref(false)
+const pageLoading = ref(true)
+const accessDenied = ref(false)
+const error = ref('')
+const successMessage = ref('')
+const categories = ref([])
+const currentUser = ref(null)
+const currentPost = ref(null)
+
+const form = reactive({
+  title: '',
+  content: '',
+  image: '',
+  category_id: ''
+})
+
+async function fetchCurrentUser() {
+  const response = await api.get('/me')
+  currentUser.value = response.data
+}
+
+async function fetchCategories() {
+  const response = await api.get('/categories')
+  categories.value = response.data
+}
+
+async function fetchPost() {
+  const response = await api.get(`/posts/${route.params.id}`)
+  const post = response.data
+
+  currentPost.value = post
+
+  form.title = post.title || ''
+  form.content = post.content || ''
+  form.image = post.image || ''
+  form.category_id = post.category?.id || ''
+}
+
+function checkAccess() {
+  if (!currentUser.value || !currentPost.value) {
+    accessDenied.value = true
+    return
+  }
+
+  const isAuthor = currentUser.value.id === currentPost.value.author?.id
+  const isAdmin = currentUser.value.roles?.includes('ROLE_ADMIN')
+
+  accessDenied.value = !(isAuthor || isAdmin)
+}
+
+async function loadPage() {
+  try {
+    await Promise.all([fetchCurrentUser(), fetchCategories(), fetchPost()])
+    checkAccess()
+  } catch (err) {
+    error.value = 'Не вдалося завантажити дані поста.'
+  } finally {
+    pageLoading.value = false
+  }
+}
+
+async function updatePost() {
+  if (accessDenied.value) return
+
+  error.value = ''
+  successMessage.value = ''
+  loading.value = true
+
+  try {
+    const response = await api.put(`/posts/${route.params.id}`, {
+      title: form.title,
+      content: form.content,
+      image: form.image,
+      category_id: form.category_id
+    })
+
+    successMessage.value = response.data.message
+    router.push(`/posts/${route.params.id}`)
+  } catch (err) {
+    if (err.response?.data?.errors) {
+      const errors = err.response.data.errors
+      let messages = []
+
+      Object.values(errors).forEach((fieldErrors) => {
+        messages = messages.concat(fieldErrors)
+      })
+
+      error.value = messages.join(' ')
+    } else {
+      error.value = err.response?.data?.message || 'Не вдалося оновити пост.'
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadPage()
+})
+</script>
+
+<style scoped>
+.form-page {
+  max-width: 700px;
+  margin: 0 auto;
+  background: white;
+  padding: 24px;
+  border-radius: 10px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+input,
+textarea,
+select {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+textarea {
+  min-height: 180px;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.error {
+  color: red;
+  margin-top: 12px;
+}
+
+.success {
+  color: green;
+  margin-top: 12px;
+}
+</style>

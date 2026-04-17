@@ -9,9 +9,11 @@ use App\Repository\PostLikeRepository;
 use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\String\Slugger\SluggerInterface;
 
 #[Route('/api/posts')]
 class PostController extends AbstractController
@@ -83,7 +85,8 @@ class PostController extends AbstractController
         Request $request,
         CategoryRepository $categoryRepository,
         EntityManagerInterface $entityManager,
-        PostLikeRepository $postLikeRepository
+        PostLikeRepository $postLikeRepository,
+        SluggerInterface $slugger
     ): JsonResponse {
         $user = $this->getUser();
 
@@ -93,13 +96,11 @@ class PostController extends AbstractController
             ], 401);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!is_array($data)) {
-            return $this->json([
-                'message' => 'Невірний JSON формат.'
-            ], 400);
-        }
+        $data = [
+            'title' => $request->request->get('title'),
+            'content' => $request->request->get('content'),
+            'category_id' => $request->request->get('category_id'),
+        ];
 
         $validationErrors = $this->validatePostData($data);
 
@@ -120,12 +121,18 @@ class PostController extends AbstractController
         }
 
         $post = new Post();
-        $post->setTitle($data['title']);
-        $post->setContent($data['content']);
-        $post->setImage($this->normalizeImage($data['image'] ?? null));
+        $post->setTitle((string) $data['title']);
+        $post->setContent((string) $data['content']);
         $post->setAuthor($user);
         $post->setCategory($category);
         $post->setCreatedAt(new \DateTimeImmutable());
+
+        $uploadedFile = $request->files->get('image');
+
+        if ($uploadedFile instanceof UploadedFile) {
+            $fileName = $this->uploadImage($uploadedFile, $slugger);
+            $post->setImage($fileName);
+        }
 
         $entityManager->persist($post);
         $entityManager->flush();
@@ -136,13 +143,14 @@ class PostController extends AbstractController
         ], 201);
     }
 
-    #[Route('/{id}', name: 'api_post_update', methods: ['PUT'])]
+    #[Route('/{id}', name: 'api_post_update', methods: ['POST', 'PUT'])]
     public function update(
         ?Post $post,
         Request $request,
         CategoryRepository $categoryRepository,
         EntityManagerInterface $entityManager,
-        PostLikeRepository $postLikeRepository
+        PostLikeRepository $postLikeRepository,
+        SluggerInterface $slugger
     ): JsonResponse {
         if (!$post) {
             return $this->json([
@@ -164,13 +172,11 @@ class PostController extends AbstractController
             ], 403);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!is_array($data)) {
-            return $this->json([
-                'message' => 'Невірний JSON формат.'
-            ], 400);
-        }
+        $data = [
+            'title' => $request->request->get('title'),
+            'content' => $request->request->get('content'),
+            'category_id' => $request->request->get('category_id'),
+        ];
 
         $validationErrors = $this->validatePostData($data);
 
@@ -190,11 +196,17 @@ class PostController extends AbstractController
             ], 422);
         }
 
-        $post->setTitle($data['title']);
-        $post->setContent($data['content']);
-        $post->setImage($this->normalizeImage($data['image'] ?? null));
+        $post->setTitle((string) $data['title']);
+        $post->setContent((string) $data['content']);
         $post->setCategory($category);
         $post->setUpdatedAt(new \DateTimeImmutable());
+
+        $uploadedFile = $request->files->get('image');
+
+        if ($uploadedFile instanceof UploadedFile) {
+            $fileName = $this->uploadImage($uploadedFile, $slugger);
+            $post->setImage($fileName);
+        }
 
         $entityManager->flush();
 
@@ -262,26 +274,7 @@ class PostController extends AbstractController
             $errors['category_id'][] = 'Категорія є обов’язковою.';
         }
 
-        if (array_key_exists('image', $data) && $data['image'] !== null) {
-            $image = trim((string) $data['image']);
-
-            if ($image !== '' && mb_strlen($image) > 255) {
-                $errors['image'][] = 'Поле image не може бути довшим за 255 символів.';
-            }
-        }
-
         return $errors;
-    }
-
-    private function normalizeImage(mixed $image): ?string
-    {
-        if ($image === null) {
-            return null;
-        }
-
-        $image = trim((string) $image);
-
-        return $image === '' ? null : $image;
     }
 
     private function canManagePost(User $user, Post $post): bool
@@ -291,6 +284,20 @@ class PostController extends AbstractController
         }
 
         return $post->getAuthor()?->getId() === $user->getId();
+    }
+
+    private function uploadImage(UploadedFile $file, SluggerInterface $slugger): string
+    {
+        $originalFilename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $safeFilename = $slugger->slug($originalFilename);
+        $newFilename = $safeFilename . '-' . uniqid() . '.' . $file->guessExtension();
+
+        $file->move(
+            $this->getParameter('posts_upload_dir'),
+            $newFilename
+        );
+
+        return $newFilename;
     }
 
     private function formatPost(Post $post, PostLikeRepository $postLikeRepository): array
@@ -307,6 +314,7 @@ class PostController extends AbstractController
             'title' => $post->getTitle(),
             'content' => $post->getContent(),
             'image' => $post->getImage(),
+            'imageUrl' => $post->getImage() ? '/uploads/posts/' . $post->getImage() : null,
             'createdAt' => $post->getCreatedAt()?->format('Y-m-d H:i:s'),
             'updatedAt' => $post->getUpdatedAt()?->format('Y-m-d H:i:s'),
             'author' => [

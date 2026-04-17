@@ -1,5 +1,12 @@
 <template>
   <div class="post-card">
+    <img
+        v-if="post.imageUrl"
+        :src="fullImageUrl(post.imageUrl)"
+        alt="post image"
+        class="post-image"
+    />
+
     <h2>{{ post.title }}</h2>
 
     <p class="meta">
@@ -37,6 +44,10 @@ const shortContent = computed(() => {
       ? props.post.content.slice(0, 150) + '...'
       : props.post.content
 })
+
+function fullImageUrl(imageUrl) {
+  return `http://127.0.0.1:8000${imageUrl}`
+}
 </script>
 
 <style scoped>
@@ -45,6 +56,14 @@ const shortContent = computed(() => {
   border-radius: 10px;
   padding: 20px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.post-image {
+  width: 100%;
+  max-height: 250px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 16px;
 }
 
 .meta {

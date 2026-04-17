@@ -15,11 +15,12 @@
           placeholder="Текст поста"
       ></textarea>
 
-      <input
-          v-model="form.image"
-          type="text"
-          placeholder="Назва картинки або URL"
-      />
+      <div v-if="currentPost?.imageUrl" class="preview-box">
+        <p>Поточне зображення:</p>
+        <img :src="fullImageUrl(currentPost.imageUrl)" alt="post image" class="preview-image" />
+      </div>
+
+      <input type="file" @change="handleFileChange" accept="image/*" />
 
       <select v-model="form.category_id">
         <option value="">Оберіть категорію</option>
@@ -58,11 +59,11 @@ const successMessage = ref('')
 const categories = ref([])
 const currentUser = ref(null)
 const currentPost = ref(null)
+const selectedFile = ref(null)
 
 const form = reactive({
   title: '',
   content: '',
-  image: '',
   category_id: ''
 })
 
@@ -84,7 +85,6 @@ async function fetchPost() {
 
   form.title = post.title || ''
   form.content = post.content || ''
-  form.image = post.image || ''
   form.category_id = post.category?.id || ''
 }
 
@@ -98,6 +98,14 @@ function checkAccess() {
   const isAdmin = currentUser.value.roles?.includes('ROLE_ADMIN')
 
   accessDenied.value = !(isAuthor || isAdmin)
+}
+
+function handleFileChange(event) {
+  selectedFile.value = event.target.files[0] || null
+}
+
+function fullImageUrl(imageUrl) {
+  return `http://127.0.0.1:8000${imageUrl}`
 }
 
 async function loadPage() {
@@ -119,11 +127,19 @@ async function updatePost() {
   loading.value = true
 
   try {
-    const response = await api.put(`/posts/${route.params.id}`, {
-      title: form.title,
-      content: form.content,
-      image: form.image,
-      category_id: form.category_id
+    const formData = new FormData()
+    formData.append('title', form.title)
+    formData.append('content', form.content)
+    formData.append('category_id', form.category_id)
+
+    if (selectedFile.value) {
+      formData.append('image', selectedFile.value)
+    }
+
+    const response = await api.post(`/posts/${route.params.id}`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
     })
 
     successMessage.value = response.data.message
@@ -184,6 +200,17 @@ button {
   border: none;
   padding: 12px;
   border-radius: 6px;
+}
+
+.preview-box {
+  margin: 10px 0;
+}
+
+.preview-image {
+  width: 100%;
+  max-width: 300px;
+  border-radius: 8px;
+  display: block;
 }
 
 .error {

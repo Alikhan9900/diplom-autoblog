@@ -2,6 +2,13 @@
   <div v-if="loading">Завантаження...</div>
   <div v-else-if="error" class="error">{{ error }}</div>
   <div v-else-if="post" class="post-page">
+    <img
+        v-if="post.imageUrl"
+        :src="fullImageUrl(post.imageUrl)"
+        alt="post image"
+        class="post-image"
+    />
+
     <h1>{{ post.title }}</h1>
 
     <p class="meta">
@@ -83,6 +90,10 @@ const canManagePost = computed(() => {
 
   return isAuthor || isAdmin
 })
+
+function fullImageUrl(imageUrl) {
+  return `http://127.0.0.1:8000${imageUrl}`
+}
 
 async function fetchCurrentUser() {
   if (!isLoggedIn.value) {
@@ -196,6 +207,14 @@ onMounted(() => {
   background: white;
   padding: 24px;
   border-radius: 10px;
+}
+
+.post-image {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 18px;
 }
 
 .meta {

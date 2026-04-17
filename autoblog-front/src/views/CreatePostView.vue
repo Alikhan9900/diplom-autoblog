@@ -10,7 +10,7 @@
           placeholder="Текст поста"
       ></textarea>
 
-      <input v-model="form.image" type="text" placeholder="Назва картинки або URL" />
+      <input type="file" @change="handleFileChange" accept="image/*" />
 
       <select v-model="form.category_id">
         <option value="">Оберіть категорію</option>
@@ -44,11 +44,11 @@ const loading = ref(false)
 const error = ref('')
 const successMessage = ref('')
 const categories = ref([])
+const selectedFile = ref(null)
 
 const form = reactive({
   title: '',
   content: '',
-  image: '',
   category_id: ''
 })
 
@@ -61,17 +61,29 @@ async function fetchCategories() {
   }
 }
 
+function handleFileChange(event) {
+  selectedFile.value = event.target.files[0] || null
+}
+
 async function createPost() {
   error.value = ''
   successMessage.value = ''
   loading.value = true
 
   try {
-    const response = await api.post('/posts', {
-      title: form.title,
-      content: form.content,
-      image: form.image,
-      category_id: form.category_id
+    const formData = new FormData()
+    formData.append('title', form.title)
+    formData.append('content', form.content)
+    formData.append('category_id', form.category_id)
+
+    if (selectedFile.value) {
+      formData.append('image', selectedFile.value)
+    }
+
+    const response = await api.post('/posts', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
     })
 
     successMessage.value = response.data.message

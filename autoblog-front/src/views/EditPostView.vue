@@ -136,11 +136,7 @@ async function updatePost() {
       formData.append('image', selectedFile.value)
     }
 
-    const response = await api.post(`/posts/${route.params.id}`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
-    })
+    const response = await api.post(`/posts/${route.params.id}`, formData)
 
     successMessage.value = response.data.message
     router.push(`/posts/${route.params.id}`)

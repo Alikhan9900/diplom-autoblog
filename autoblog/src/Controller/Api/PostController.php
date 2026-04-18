@@ -143,7 +143,7 @@ class PostController extends AbstractController
         ], 201);
     }
 
-    #[Route('/{id}', name: 'api_post_update', methods: ['POST', 'PUT'])]
+    #[Route('/{id}', name: 'api_post_update', methods: ['POST'])]
     public function update(
         ?Post $post,
         Request $request,
@@ -288,14 +288,27 @@ class PostController extends AbstractController
 
     private function uploadImage(UploadedFile $file, SluggerInterface $slugger): string
     {
-        $originalFilename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-        $safeFilename = $slugger->slug($originalFilename);
-        $newFilename = $safeFilename . '-' . uniqid() . '.' . $file->guessExtension();
+        $uploadDir = $this->getParameter('posts_upload_dir');
 
-        $file->move(
-            $this->getParameter('posts_upload_dir'),
-            $newFilename
-        );
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0777, true);
+        }
+
+        $originalFilename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $safeFilename = (string) $slugger->slug($originalFilename);
+
+        $extension = $file->guessExtension();
+        if (!$extension) {
+            $extension = $file->getClientOriginalExtension() ?: 'jpg';
+        }
+
+        $newFilename = $safeFilename . '-' . uniqid() . '.' . $extension;
+
+        try {
+            $file->move($uploadDir, $newFilename);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('Помилка завантаження файлу: ' . $e->getMessage());
+        }
 
         return $newFilename;
     }

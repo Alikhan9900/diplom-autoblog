@@ -6,7 +6,7 @@
       <nav class="nav">
         <router-link to="/">Головна</router-link>
 
-        <template v-if="hasToken">
+        <template v-if="isAuthenticated">
           <router-link to="/create-post">Створити пост</router-link>
           <router-link to="/my-posts">Мої пости</router-link>
           <router-link to="/profile">Профіль</router-link>
@@ -28,62 +28,48 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api/axios'
+import { useAuth } from '../composables/auth'
 
 const router = useRouter()
-const token = ref('')
-const user = ref(null)
-
-function updateToken() {
-  token.value = localStorage.getItem('token') || ''
-}
+const { isAuthenticated, isAdmin, clearToken, setUser } = useAuth()
 
 async function fetchUser() {
-  if (!token.value) {
-    user.value = null
+  if (!isAuthenticated.value) {
+    setUser(null)
     return
   }
 
   try {
     const response = await api.get('/me')
-    user.value = response.data
+    setUser(response.data)
   } catch (error) {
-    user.value = null
+    clearToken()
+    setUser(null)
   }
 }
 
-const hasToken = computed(() => !!token.value)
-const isAdmin = computed(() => user.value?.roles?.includes('ROLE_ADMIN'))
-
-async function refreshAuthState() {
-  updateToken()
-  await fetchUser()
-}
-
 function logout() {
-  localStorage.removeItem('token')
-  token.value = ''
-  user.value = null
+  clearToken()
   router.push('/login')
 }
 
 onMounted(async () => {
-  await refreshAuthState()
-  window.addEventListener('storage', refreshAuthState)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('storage', refreshAuthState)
+  await fetchUser()
 })
 </script>
 
 <style scoped>
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
   background: #111827;
   color: white;
   padding: 16px 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
 }
 
 .header-inner {
@@ -105,6 +91,11 @@ onUnmounted(() => {
   gap: 16px;
   align-items: center;
   flex-wrap: wrap;
+}
+
+.nav a.router-link-active {
+  font-weight: bold;
+  color: #93c5fd;
 }
 
 .logout-btn {

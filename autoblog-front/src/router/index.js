@@ -8,30 +8,16 @@ import CreatePostView from '../views/CreatePostView.vue'
 import MyPostsView from '../views/MyPostsView.vue'
 import EditPostView from '../views/EditPostView.vue'
 import CategoriesAdminView from '../views/CategoriesAdminView.vue'
+import api from '../api/axios'
+import { useAuth } from '../composables/auth'
 
 const router = createRouter({
     history: createWebHistory(),
     routes: [
-        {
-            path: '/',
-            name: 'home',
-            component: HomeView
-        },
-        {
-            path: '/login',
-            name: 'login',
-            component: LoginView
-        },
-        {
-            path: '/register',
-            name: 'register',
-            component: RegisterView
-        },
-        {
-            path: '/posts/:id',
-            name: 'post',
-            component: PostView
-        },
+        { path: '/', name: 'home', component: HomeView },
+        { path: '/login', name: 'login', component: LoginView },
+        { path: '/register', name: 'register', component: RegisterView },
+        { path: '/posts/:id', name: 'post', component: PostView },
         {
             path: '/profile',
             name: 'profile',
@@ -66,41 +52,32 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from, next) => {
-    const token = localStorage.getItem('token')
+    const { isAuthenticated, clearToken, setUser, user } = useAuth()
 
-    if (to.meta.requiresAuth && !token) {
+    if (to.meta.requiresAuth && !isAuthenticated.value) {
         next('/login')
         return
     }
 
-    if ((to.path === '/login' || to.path === '/register') && token) {
+    if ((to.path === '/login' || to.path === '/register') && isAuthenticated.value) {
         next('/')
         return
     }
 
-    if (to.meta.requiresAdmin) {
+    if (isAuthenticated.value && !user.value) {
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/me', {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            })
-
-            if (!response.ok) {
-                next('/')
-                return
-            }
-
-            const user = await response.json()
-
-            if (!user.roles.includes('ROLE_ADMIN')) {
-                next('/')
-                return
-            }
+            const response = await api.get('/me')
+            setUser(response.data)
         } catch (error) {
-            next('/')
+            clearToken()
+            next('/login')
             return
         }
+    }
+
+    if (to.meta.requiresAdmin && !user.value?.roles?.includes('ROLE_ADMIN')) {
+        next('/')
+        return
     }
 
     next()

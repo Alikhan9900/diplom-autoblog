@@ -19,8 +19,10 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api/axios'
+import { useAuth } from '../composables/auth'
 
 const router = useRouter()
+const { setToken, setUser } = useAuth()
 
 const loading = ref(false)
 const error = ref('')
@@ -40,7 +42,11 @@ async function login() {
       password: form.password
     })
 
-    localStorage.setItem('token', response.data.token)
+    setToken(response.data.token)
+
+    const meResponse = await api.get('/me')
+    setUser(meResponse.data)
+
     router.push('/')
   } catch (err) {
     error.value = err.response?.data?.message || 'Невірний email або пароль.'

@@ -19,7 +19,7 @@
 
     <p class="content">{{ post.content }}</p>
 
-    <div class="actions" v-if="isLoggedIn">
+    <div class="actions" v-if="isAuthenticated">
       <button v-if="!post.likedByCurrentUser" @click="likePost">
         Лайкнути
       </button>
@@ -42,7 +42,7 @@
       </template>
     </div>
 
-    <div v-if="isLoggedIn" class="comment-form-box">
+    <div v-if="isAuthenticated" class="comment-form-box">
       <h2>Додати коментар</h2>
 
       <form @submit.prevent="createComment" class="comment-form">
@@ -68,27 +68,28 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api/axios'
 import CommentList from '../components/CommentList.vue'
+import { useAuth } from '../composables/auth'
 
 const route = useRoute()
 const router = useRouter()
 
 const post = ref(null)
-const currentUser = ref(null)
 const comments = ref([])
 const commentText = ref('')
 const loading = ref(true)
 const error = ref('')
 const commentError = ref('')
 const commentLoading = ref(false)
-const isLoggedIn = ref(false)
+
+const { isAuthenticated, user, setUser } = useAuth()
 
 const canManagePost = computed(() => {
-  if (!post.value || !currentUser.value) return false
+  if (!post.value || !user.value) return false
 
-  const isAuthor = currentUser.value.id === post.value.author?.id
-  const isAdmin = currentUser.value.roles?.includes('ROLE_ADMIN')
+  const isAuthor = user.value.id === post.value.author?.id
+  const admin = user.value.roles?.includes('ROLE_ADMIN')
 
-  return isAuthor || isAdmin
+  return isAuthor || admin
 })
 
 function fullImageUrl(imageUrl) {
@@ -96,16 +97,16 @@ function fullImageUrl(imageUrl) {
 }
 
 async function fetchCurrentUser() {
-  if (!isLoggedIn.value) {
-    currentUser.value = null
+  if (!isAuthenticated.value) {
+    setUser(null)
     return
   }
 
   try {
     const response = await api.get('/me')
-    currentUser.value = response.data
+    setUser(response.data)
   } catch (err) {
-    currentUser.value = null
+    setUser(null)
   }
 }
 
@@ -197,7 +198,6 @@ async function deletePost() {
 }
 
 onMounted(() => {
-  isLoggedIn.value = !!localStorage.getItem('token')
   loadPage()
 })
 </script>

@@ -5,16 +5,16 @@
     <div v-if="loading">Завантаження...</div>
     <div v-else-if="error" class="error">{{ error }}</div>
 
-    <div v-else-if="user" class="profile-card">
-      <p><strong>Ім’я:</strong> {{ user.name }}</p>
-      <p><strong>Email:</strong> {{ user.email }}</p>
-      <p><strong>Ролі:</strong> {{ user.roles.join(', ') }}</p>
-      <p><strong>Кількість постів:</strong> {{ user.postsCount }}</p>
-      <p><strong>Кількість коментарів:</strong> {{ user.commentsCount }}</p>
-      <p><strong>Кількість лайків:</strong> {{ user.likesCount }}</p>
+    <div v-else-if="profile" class="profile-card">
+      <p><strong>Ім’я:</strong> {{ profile.name }}</p>
+      <p><strong>Email:</strong> {{ profile.email }}</p>
+      <p><strong>Ролі:</strong> {{ profile.roles.join(', ') }}</p>
+      <p><strong>Кількість постів:</strong> {{ profile.postsCount }}</p>
+      <p><strong>Кількість коментарів:</strong> {{ profile.commentsCount }}</p>
+      <p><strong>Кількість лайків:</strong> {{ profile.likesCount }}</p>
     </div>
 
-    <div v-if="user" class="profile-card">
+    <div v-if="profile" class="profile-card">
       <h2>Редагувати профіль</h2>
 
       <form class="form" @submit.prevent="updateProfile">
@@ -30,7 +30,7 @@
       <p v-if="updateError" class="error">{{ updateError }}</p>
     </div>
 
-    <div v-if="user" class="profile-card">
+    <div v-if="profile" class="profile-card">
       <h2>Змінити пароль</h2>
 
       <form class="form" @submit.prevent="changePassword">
@@ -66,8 +66,9 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import api from '../api/axios'
+import { useAuth } from '../composables/auth'
 
-const user = ref(null)
+const profile = ref(null)
 const loading = ref(true)
 const error = ref('')
 
@@ -90,10 +91,14 @@ const passwordForm = reactive({
   confirm_password: ''
 })
 
+const { setUser } = useAuth()
+
 async function fetchProfile() {
   try {
     const response = await api.get('/me')
-    user.value = response.data
+    profile.value = response.data
+    setUser(response.data)
+
     profileForm.name = response.data.name
     profileForm.email = response.data.email
   } catch (err) {
@@ -114,7 +119,8 @@ async function updateProfile() {
       email: profileForm.email
     })
 
-    user.value = response.data.user
+    profile.value = response.data.user
+    setUser(response.data.user)
     successMessage.value = response.data.message
   } catch (err) {
     if (err.response?.data?.errors) {
@@ -147,7 +153,6 @@ async function changePassword() {
     })
 
     passwordSuccessMessage.value = response.data.message
-
     passwordForm.current_password = ''
     passwordForm.new_password = ''
     passwordForm.confirm_password = ''

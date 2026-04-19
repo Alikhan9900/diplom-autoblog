@@ -1,8 +1,8 @@
--- MySQL dump 10.13  Distrib 8.0.44, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.45, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: autoblog
 -- ------------------------------------------------------
--- Server version	9.5.0
+-- Server version	8.0.45
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -14,14 +14,6 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-SET @MYSQLDUMP_TEMP_LOG_BIN = @@SESSION.SQL_LOG_BIN;
-SET @@SESSION.SQL_LOG_BIN= 0;
-
---
--- GTID state at the beginning of the backup 
---
-
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ '7085328a-cd38-11f0-9e8b-00d861c040e0:1-151';
 
 --
 -- Table structure for table `category`
@@ -66,7 +58,7 @@ CREATE TABLE `comment` (
   KEY `IDX_9474526C4B89032C` (`post_id`),
   CONSTRAINT `FK_9474526C4B89032C` FOREIGN KEY (`post_id`) REFERENCES `post` (`id`) ON DELETE CASCADE,
   CONSTRAINT `FK_9474526CF675F31B` FOREIGN KEY (`author_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -75,6 +67,7 @@ CREATE TABLE `comment` (
 
 LOCK TABLES `comment` WRITE;
 /*!40000 ALTER TABLE `comment` DISABLE KEYS */;
+INSERT INTO `comment` VALUES (1,'as','2026-04-14 13:22:47',3,3);
 /*!40000 ALTER TABLE `comment` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -99,7 +92,7 @@ CREATE TABLE `doctrine_migration_versions` (
 
 LOCK TABLES `doctrine_migration_versions` WRITE;
 /*!40000 ALTER TABLE `doctrine_migration_versions` DISABLE KEYS */;
-INSERT INTO `doctrine_migration_versions` VALUES ('DoctrineMigrations\\Version20260402191100','2026-04-05 20:48:01',278),('DoctrineMigrations\\Version20260405194021','2026-04-05 20:48:01',373),('DoctrineMigrations\\Version20260405204919','2026-04-05 20:49:31',267);
+INSERT INTO `doctrine_migration_versions` VALUES ('DoctrineMigrations\\Version20260411184657','2026-04-11 18:58:14',832);
 /*!40000 ALTER TABLE `doctrine_migration_versions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -153,7 +146,7 @@ CREATE TABLE `post` (
   KEY `IDX_5A8A6C8D12469DE2` (`category_id`),
   CONSTRAINT `FK_5A8A6C8D12469DE2` FOREIGN KEY (`category_id`) REFERENCES `category` (`id`),
   CONSTRAINT `FK_5A8A6C8DF675F31B` FOREIGN KEY (`author_id`) REFERENCES `user` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -162,8 +155,39 @@ CREATE TABLE `post` (
 
 LOCK TABLES `post` WRITE;
 /*!40000 ALTER TABLE `post` DISABLE KEYS */;
-INSERT INTO `post` VALUES (1,'Огляд BMW M5','Детальний огляд BMW M5: потужність, комфорт, керованість.','bmw-m5.jpg','2026-04-05 21:06:28',NULL,3,1),(2,'Новий Mercedes-Benz GLE','Огляд Mercedes GLE: дизайн, салон, технології.','mercedes-gle.jpg','2026-04-05 21:06:28',NULL,3,2),(3,'Audi A6 — бізнес клас','Огляд Audi A6: комфорт, економічність, інновації.','audi-a6.jpg','2026-04-05 21:06:28',NULL,4,3);
+INSERT INTO `post` VALUES (1,'Огляд BMW M5','Детальний огляд BMW M5: потужність, комфорт, керованість.','bmw-m5.jpg','2026-04-11 20:24:33',NULL,1,1),(2,'Новий Mercedes-Benz GLE','Огляд Mercedes GLE: дизайн, салон, технології.','mercedes-gle.jpg','2026-04-11 20:24:33',NULL,1,2),(3,'Audi A6 — бізнес клас','Огляд Audi A6: комфорт, економічність, інновації.','audi-a6.jpg','2026-04-11 20:24:33',NULL,2,3),(4,'11111','22222222sdasdad','123','2026-04-15 19:55:43',NULL,3,1),(5,'22222','2222222222222','2222222','2026-04-15 21:11:08',NULL,3,3),(6,'33333333','33333ewwwefwefwefwefwe','3-69e3d74185c86.jpg','2026-04-15 21:11:45','2026-04-18 19:10:57',3,2),(8,'TEST','ASifjoasfoasofiasoifuao',NULL,'2026-04-18 15:58:44',NULL,4,3),(11,'23123','asdasdsadasdas','123-69e3b60660f9b.jpg','2026-04-18 16:49:10',NULL,3,3);
 /*!40000 ALTER TABLE `post` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `post_like`
+--
+
+DROP TABLE IF EXISTS `post_like`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `post_like` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `created_at` datetime NOT NULL,
+  `user_id` int NOT NULL,
+  `post_id` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_user_post_like` (`user_id`,`post_id`),
+  KEY `IDX_653627B8A76ED395` (`user_id`),
+  KEY `IDX_653627B84B89032C` (`post_id`),
+  CONSTRAINT `FK_653627B84B89032C` FOREIGN KEY (`post_id`) REFERENCES `post` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `FK_653627B8A76ED395` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `post_like`
+--
+
+LOCK TABLES `post_like` WRITE;
+/*!40000 ALTER TABLE `post_like` DISABLE KEYS */;
+INSERT INTO `post_like` VALUES (3,'2026-04-12 11:40:13',1,3);
+/*!40000 ALTER TABLE `post_like` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -190,10 +214,9 @@ CREATE TABLE `user` (
 
 LOCK TABLES `user` WRITE;
 /*!40000 ALTER TABLE `user` DISABLE KEYS */;
-INSERT INTO `user` VALUES (3,'admin@autoblog.com','[\"ROLE_ADMIN\"]','$2y$13$jzJNonDMpE2w84kRGErq/Oy.iHFGduyfDGS855UVY5G04hfKqEAbC','Admin'),(4,'user@autoblog.com','[\"ROLE_USER\"]','$2y$13$5YcdcagnxWBrwHSz5q/4cOES5jeSW932/fNbJtathPMkS9FprExQ.','User');
+INSERT INTO `user` VALUES (1,'admin@autoblog.com','[\"ROLE_ADMIN\"]','$2y$13$.jUx5300tNkieIYFGsR.7e7nf45P8n7DqJO08cBO7HDLB6zWNHCpi','Admin'),(2,'user@autoblog.com','[\"ROLE_USER\"]','$2y$13$qqdBC/ync32Jpc7jLRO78eEFD2WdRDQ3hC7ECA.Onougu9.kwqGPG','User'),(3,'ali@gmail.com','[\"ROLE_USER\"]','$2y$13$M/ZTDGtojBc8tnsCwLrXQe9SCq0StIMK5uUpqNEb04OW2O8zsJBam','ali'),(4,'ali1@gmail.com','[\"ROLE_USER\"]','$2y$13$vqwXZkW0BZ4BLAytq3LW5e/83RIj.4hp6WIaPt3FJ6C.xS.fKbfy2','ali');
 /*!40000 ALTER TABLE `user` ENABLE KEYS */;
 UNLOCK TABLES;
-SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -204,4 +227,4 @@ SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-04-11 21:38:13
+-- Dump completed on 2026-04-20  1:28:37

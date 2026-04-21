@@ -17,10 +17,23 @@
 
       <div v-if="currentPost?.imageUrl" class="preview-box">
         <p>Поточне зображення:</p>
-        <img :src="fullImageUrl(currentPost.imageUrl)" alt="post image" class="preview-image" />
+        <img
+            :src="fullImageUrl(currentPost.imageUrl)"
+            alt="post image"
+            class="preview-image"
+        />
       </div>
 
-      <input type="file" @change="handleFileChange" accept="image/*" />
+      <div class="file-box">
+        <label>Нове зображення поста</label>
+        <input type="file" @change="handleFileChange" accept="image/*" />
+        <small v-if="selectedFile">
+          Обрано файл: {{ selectedFile.name }}
+        </small>
+        <small v-else>
+          Якщо файл не вибрати, залишиться поточне зображення. Дозволені формати: JPG, PNG, WEBP, GIF. Максимум 5 MB.
+        </small>
+      </div>
 
       <select v-model="form.category_id">
         <option value="">Оберіть категорію</option>
@@ -47,6 +60,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api/axios'
+import { useAuth } from '../composables/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -57,7 +71,6 @@ const accessDenied = ref(false)
 const error = ref('')
 const successMessage = ref('')
 const categories = ref([])
-const currentUser = ref(null)
 const currentPost = ref(null)
 const selectedFile = ref(null)
 
@@ -67,9 +80,13 @@ const form = reactive({
   category_id: ''
 })
 
+const { user, setUser } = useAuth()
+
 async function fetchCurrentUser() {
+  if (user.value) return
+
   const response = await api.get('/me')
-  currentUser.value = response.data
+  setUser(response.data)
 }
 
 async function fetchCategories() {
@@ -89,13 +106,13 @@ async function fetchPost() {
 }
 
 function checkAccess() {
-  if (!currentUser.value || !currentPost.value) {
+  if (!user.value || !currentPost.value) {
     accessDenied.value = true
     return
   }
 
-  const isAuthor = currentUser.value.id === currentPost.value.author?.id
-  const isAdmin = currentUser.value.roles?.includes('ROLE_ADMIN')
+  const isAuthor = user.value.id === currentPost.value.author?.id
+  const isAdmin = user.value.roles?.includes('ROLE_ADMIN')
 
   accessDenied.value = !(isAuthor || isAdmin)
 }
@@ -110,7 +127,12 @@ function fullImageUrl(imageUrl) {
 
 async function loadPage() {
   try {
-    await Promise.all([fetchCurrentUser(), fetchCategories(), fetchPost()])
+    await Promise.all([
+      fetchCurrentUser(),
+      fetchCategories(),
+      fetchPost()
+    ])
+
     checkAccess()
   } catch (err) {
     error.value = 'Не вдалося завантажити дані поста.'
@@ -136,7 +158,11 @@ async function updatePost() {
       formData.append('image', selectedFile.value)
     }
 
-    const response = await api.post(`/posts/${route.params.id}`, formData)
+    const response = await api.post(`/posts/${route.params.id}`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
 
     successMessage.value = response.data.message
     router.push(`/posts/${route.params.id}`)
@@ -190,14 +216,6 @@ textarea {
   min-height: 180px;
 }
 
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 6px;
-}
-
 .preview-box {
   margin: 10px 0;
 }
@@ -207,6 +225,24 @@ button {
   max-width: 300px;
   border-radius: 8px;
   display: block;
+}
+
+.file-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+small {
+  color: #666;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 6px;
 }
 
 .error {

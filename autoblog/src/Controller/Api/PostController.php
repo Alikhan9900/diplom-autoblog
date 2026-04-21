@@ -104,6 +104,13 @@ class PostController extends AbstractController
 
         $validationErrors = $this->validatePostData($data);
 
+        $uploadedFile = $request->files->get('image');
+        $fileErrors = $this->validateImageFile($uploadedFile);
+
+        if (!empty($fileErrors)) {
+            $validationErrors['image'] = $fileErrors;
+        }
+
         if (!empty($validationErrors)) {
             return $this->json([
                 'errors' => $validationErrors
@@ -127,8 +134,6 @@ class PostController extends AbstractController
         $post->setCategory($category);
         $post->setCreatedAt(new \DateTimeImmutable());
 
-        $uploadedFile = $request->files->get('image');
-
         if ($uploadedFile instanceof UploadedFile) {
             $fileName = $this->uploadImage($uploadedFile, $slugger);
             $post->setImage($fileName);
@@ -143,7 +148,7 @@ class PostController extends AbstractController
         ], 201);
     }
 
-    #[Route('/{id}', name: 'api_post_update', methods: ['POST'])]
+    #[Route('/{id}', name: 'api_post_update', methods: ['POST', 'PUT'])]
     public function update(
         ?Post $post,
         Request $request,
@@ -180,6 +185,13 @@ class PostController extends AbstractController
 
         $validationErrors = $this->validatePostData($data);
 
+        $uploadedFile = $request->files->get('image');
+        $fileErrors = $this->validateImageFile($uploadedFile);
+
+        if (!empty($fileErrors)) {
+            $validationErrors['image'] = $fileErrors;
+        }
+
         if (!empty($validationErrors)) {
             return $this->json([
                 'errors' => $validationErrors
@@ -200,8 +212,6 @@ class PostController extends AbstractController
         $post->setContent((string) $data['content']);
         $post->setCategory($category);
         $post->setUpdatedAt(new \DateTimeImmutable());
-
-        $uploadedFile = $request->files->get('image');
 
         if ($uploadedFile instanceof UploadedFile) {
             $fileName = $this->uploadImage($uploadedFile, $slugger);
@@ -277,6 +287,39 @@ class PostController extends AbstractController
         return $errors;
     }
 
+    private function validateImageFile(mixed $file): array
+    {
+        $errors = [];
+
+        if ($file === null) {
+            return $errors;
+        }
+
+        if (!$file instanceof UploadedFile) {
+            $errors[] = 'Невірний формат файлу.';
+            return $errors;
+        }
+
+        $allowedMimeTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'image/gif',
+        ];
+
+        if (!in_array($file->getMimeType(), $allowedMimeTypes, true)) {
+            $errors[] = 'Дозволені тільки зображення JPG, PNG, WEBP або GIF.';
+        }
+
+        $maxSize = 5 * 1024 * 1024; // 5 MB
+
+        if ($file->getSize() > $maxSize) {
+            $errors[] = 'Розмір зображення не повинен перевищувати 5 MB.';
+        }
+
+        return $errors;
+    }
+
     private function canManagePost(User $user, Post $post): bool
     {
         if (in_array('ROLE_ADMIN', $user->getRoles(), true)) {
@@ -288,27 +331,15 @@ class PostController extends AbstractController
 
     private function uploadImage(UploadedFile $file, SluggerInterface $slugger): string
     {
-        $uploadDir = $this->getParameter('posts_upload_dir');
-
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0777, true);
-        }
-
         $originalFilename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-        $safeFilename = (string) $slugger->slug($originalFilename);
-
-        $extension = $file->guessExtension();
-        if (!$extension) {
-            $extension = $file->getClientOriginalExtension() ?: 'jpg';
-        }
-
+        $safeFilename = $slugger->slug($originalFilename);
+        $extension = $file->guessExtension() ?: 'bin';
         $newFilename = $safeFilename . '-' . uniqid() . '.' . $extension;
 
-        try {
-            $file->move($uploadDir, $newFilename);
-        } catch (\Throwable $e) {
-            throw new \RuntimeException('Помилка завантаження файлу: ' . $e->getMessage());
-        }
+        $file->move(
+            $this->getParameter('posts_upload_dir'),
+            $newFilename
+        );
 
         return $newFilename;
     }

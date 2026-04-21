@@ -1,7 +1,10 @@
 <template>
   <header class="header">
     <div class="header-inner">
-      <router-link to="/" class="logo">Автоблог</router-link>
+      <router-link to="/" class="logo">
+        <span class="logo-badge">A</span>
+        <span>Автоблог</span>
+      </router-link>
 
       <nav class="nav">
         <router-link to="/">Головна</router-link>
@@ -45,7 +48,7 @@ async function fetchUser() {
   try {
     const response = await api.get('/me')
     setUser(response.data)
-  } catch (error) {
+  } catch {
     clearToken()
     setUser(null)
   }
@@ -66,43 +69,77 @@ onMounted(async () => {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: #111827;
+  backdrop-filter: blur(10px);
+  background: rgba(17, 24, 39, 0.92);
   color: white;
-  padding: 16px 20px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .header-inner {
-  max-width: 1100px;
+  max-width: 1140px;
   margin: 0 auto;
+  padding: 14px 16px;
   display: flex;
   justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
   align-items: center;
 }
 
 .logo {
-  font-size: 24px;
-  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.logo-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2563eb, #60a5fa);
+  color: white;
+  font-weight: 700;
 }
 
 .nav {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: center;
   flex-wrap: wrap;
 }
 
+.nav a {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #e5e7eb;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nav a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+}
+
 .nav a.router-link-active {
-  font-weight: bold;
-  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.18);
+  color: #bfdbfe;
 }
 
 .logout-btn {
   border: none;
   background: #ef4444;
   color: white;
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .header-inner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 </style>

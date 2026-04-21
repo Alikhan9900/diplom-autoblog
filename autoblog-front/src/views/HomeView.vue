@@ -1,23 +1,29 @@
 <template>
   <div>
-    <h1>Усі пости</h1>
+    <h1 class="page-title">Усі пости</h1>
 
-    <PostFilters
-        :search="search"
-        :sort="sort"
-        @update:search="onSearchChange"
-        @update:sort="onSortChange"
-    />
+    <div class="top-panel card">
+      <div class="top-panel-inner">
+        <PostFilters
+            :search="search"
+            :sort="sort"
+            @update:search="onSearchChange"
+            @update:sort="onSortChange"
+        />
 
-    <CategoryFilter
-        v-if="categories.length"
-        v-model="selectedCategory"
-        :categories="categories"
-    />
+        <CategoryFilter
+            v-if="categories.length"
+            v-model="selectedCategory"
+            :categories="categories"
+        />
+      </div>
+    </div>
 
-    <div v-if="loading">Завантаження...</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else-if="posts.length === 0">Постів поки немає.</div>
+    <div v-if="loading" class="message">Завантаження...</div>
+    <div v-else-if="error" class="message message-error">{{ error }}</div>
+    <div v-else-if="posts.length === 0" class="message">
+      Пости за цими параметрами не знайдено.
+    </div>
 
     <div v-else class="posts-grid">
       <PostCard
@@ -85,7 +91,7 @@ async function fetchPosts() {
 
     posts.value = response.data.items
     pagination.value = response.data.pagination
-  } catch (err) {
+  } catch {
     error.value = 'Не вдалося завантажити пости.'
   } finally {
     loading.value = false
@@ -96,7 +102,7 @@ async function fetchCategories() {
   try {
     const response = await api.get('/categories')
     categories.value = response.data
-  } catch (err) {
+  } catch {
     console.log('Не вдалося завантажити категорії')
   }
 }
@@ -143,12 +149,17 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.posts-grid {
-  display: grid;
-  gap: 20px;
+.top-panel {
+  margin-bottom: 22px;
 }
 
-.error {
-  color: red;
+.top-panel-inner {
+  padding: 18px;
+}
+
+.posts-grid {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
 }
 </style>

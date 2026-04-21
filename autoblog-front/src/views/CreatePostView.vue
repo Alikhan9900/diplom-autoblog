@@ -1,18 +1,33 @@
 <template>
-  <div class="form-page">
-    <h1>Створити пост</h1>
+  <div class="card form-card">
+    <h1 class="page-title">Створити пост</h1>
 
     <form class="form" @submit.prevent="createPost">
-      <input v-model="form.title" type="text" placeholder="Заголовок" />
+      <input
+          v-model="form.title"
+          type="text"
+          placeholder="Заголовок"
+          class="input"
+      />
 
       <textarea
           v-model="form.content"
           placeholder="Текст поста"
+          class="textarea"
       ></textarea>
 
-      <input type="file" @change="handleFileChange" accept="image/*" />
+      <div class="file-box">
+        <label class="label">Зображення поста</label>
+        <input type="file" @change="handleFileChange" accept="image/*" class="input" />
+        <small v-if="selectedFile" class="hint">
+          Обрано файл: {{ selectedFile.name }}
+        </small>
+        <small v-else class="hint">
+          Дозволені формати: JPG, PNG, WEBP, GIF. Максимум 5 MB.
+        </small>
+      </div>
 
-      <select v-model="form.category_id">
+      <select v-model="form.category_id" class="select">
         <option value="">Оберіть категорію</option>
         <option
             v-for="category in categories"
@@ -23,13 +38,18 @@
         </option>
       </select>
 
-      <button type="submit" :disabled="loading">
+      <button type="submit" :disabled="loading" class="btn">
         {{ loading ? 'Створення...' : 'Створити пост' }}
       </button>
     </form>
 
-    <p v-if="successMessage" class="success">{{ successMessage }}</p>
-    <p v-if="error" class="error">{{ error }}</p>
+    <div v-if="successMessage" class="message message-success">
+      {{ successMessage }}
+    </div>
+
+    <div v-if="error" class="message message-error">
+      {{ error }}
+    </div>
   </div>
 </template>
 
@@ -56,7 +76,7 @@ async function fetchCategories() {
   try {
     const response = await api.get('/categories')
     categories.value = response.data
-  } catch (err) {
+  } catch {
     console.log('Не вдалося завантажити категорії')
   }
 }
@@ -80,7 +100,11 @@ async function createPost() {
       formData.append('image', selectedFile.value)
     }
 
-    const response = await api.post('/posts', formData)
+    const response = await api.post('/posts', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
 
     successMessage.value = response.data.message
     router.push(`/posts/${response.data.post.id}`)
@@ -108,47 +132,18 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.form-page {
-  max-width: 700px;
-  margin: 0 auto;
-  background: white;
-  padding: 24px;
-  border-radius: 10px;
-}
-
-.form {
+.file-box {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
 }
 
-input,
-textarea,
-select {
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+.label {
+  font-weight: 600;
 }
 
-textarea {
-  min-height: 180px;
-}
-
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 6px;
-}
-
-.error {
-  color: red;
-  margin-top: 12px;
-}
-
-.success {
-  color: green;
-  margin-top: 12px;
+.hint {
+  color: #6b7280;
+  font-size: 13px;
 }
 </style>

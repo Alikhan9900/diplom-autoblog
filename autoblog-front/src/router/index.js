@@ -8,6 +8,7 @@ import CreatePostView from '../views/CreatePostView.vue'
 import MyPostsView from '../views/MyPostsView.vue'
 import EditPostView from '../views/EditPostView.vue'
 import CategoriesAdminView from '../views/CategoriesAdminView.vue'
+import NotFoundView from '../views/NotFoundView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -47,6 +48,11 @@ const router = createRouter({
             name: 'admin-categories',
             component: CategoriesAdminView,
             meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/:pathMatch(.*)*',
+            name: 'not-found',
+            component: NotFoundView
         }
     ]
 })
@@ -68,7 +74,7 @@ router.beforeEach(async (to, from, next) => {
         try {
             const response = await api.get('/me')
             setUser(response.data)
-        } catch (error) {
+        } catch {
             clearToken()
             next('/login')
             return

@@ -1,17 +1,40 @@
 <template>
-  <div class="form-page">
-    <h1>Логін</h1>
+  <div class="card form-card auth-card">
+    <div class="auth-head">
+      <h1 class="page-title">Логін</h1>
+      <p class="auth-subtitle">
+        Увійди в акаунт, щоб створювати пости, коментувати та керувати профілем.
+      </p>
+    </div>
 
     <form class="form" @submit.prevent="login">
-      <input v-model="form.email" type="email" placeholder="Email" />
-      <input v-model="form.password" type="password" placeholder="Пароль" />
+      <input
+          v-model="form.email"
+          type="email"
+          placeholder="Email"
+          class="input"
+      />
 
-      <button type="submit" :disabled="loading">
+      <input
+          v-model="form.password"
+          type="password"
+          placeholder="Пароль"
+          class="input"
+      />
+
+      <button type="submit" :disabled="loading" class="btn">
         {{ loading ? 'Вхід...' : 'Увійти' }}
       </button>
     </form>
 
-    <p v-if="error" class="error">{{ error }}</p>
+    <div v-if="error" class="message message-error">
+      {{ error }}
+    </div>
+
+    <p class="bottom-text">
+      Ще немає акаунта?
+      <router-link to="/register" class="inline-link">Зареєструватися</router-link>
+    </p>
   </div>
 </template>
 
@@ -57,36 +80,29 @@ async function login() {
 </script>
 
 <style scoped>
-.form-page {
-  max-width: 400px;
-  margin: 0 auto;
-  background: white;
-  padding: 24px;
-  border-radius: 10px;
+.auth-card {
+  max-width: 460px;
+  margin: 30px auto 0;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.auth-head {
+  margin-bottom: 18px;
 }
 
-input {
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+.auth-subtitle {
+  margin: -6px 0 0;
+  color: #6b7280;
+  line-height: 1.6;
 }
 
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 6px;
+.bottom-text {
+  margin-top: 18px;
+  color: #6b7280;
+  text-align: center;
 }
 
-.error {
-  color: red;
-  margin-top: 12px;
+.inline-link {
+  color: #2563eb;
+  font-weight: 600;
 }
 </style>

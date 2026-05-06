@@ -1,10 +1,12 @@
 <template>
   <div>
-    <h1>Мої пости</h1>
+    <h1 class="page-title">Мої пости</h1>
 
-    <div v-if="loading">Завантаження...</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else-if="posts.length === 0">У тебе поки немає постів.</div>
+    <div v-if="loading" class="message">Завантаження...</div>
+    <div v-else-if="error" class="message message-error">{{ error }}</div>
+    <div v-else-if="posts.length === 0" class="message">
+      У тебе поки немає постів.
+    </div>
 
     <div v-else class="posts-grid">
       <div v-for="post in posts" :key="post.id" class="post-box">
@@ -13,12 +15,12 @@
         <div class="actions">
           <router-link
               :to="{ name: 'edit-post', params: { id: post.id } }"
-              class="edit-btn"
+              class="btn action-link"
           >
             Редагувати
           </router-link>
 
-          <button @click="deletePost(post.id)" class="delete-btn">
+          <button @click="deletePost(post.id)" class="btn btn-danger">
             Видалити
           </button>
         </div>
@@ -31,10 +33,12 @@
 import { onMounted, ref } from 'vue'
 import api from '../api/axios'
 import PostCard from '../components/PostCard.vue'
+import { useNotifications } from '../composables/notifications'
 
 const posts = ref([])
 const loading = ref(true)
 const error = ref('')
+const { notifyError, notifySuccess } = useNotifications()
 
 async function fetchMyPosts() {
   loading.value = true
@@ -47,9 +51,8 @@ async function fetchMyPosts() {
     ])
 
     const myUserId = profileResponse.data.id
-
     posts.value = postsResponse.data.items.filter((post) => post.author?.id === myUserId)
-  } catch (err) {
+  } catch {
     error.value = 'Не вдалося завантажити твої пости.'
   } finally {
     loading.value = false
@@ -58,14 +61,14 @@ async function fetchMyPosts() {
 
 async function deletePost(postId) {
   const confirmed = window.confirm('Ти впевнений, що хочеш видалити цей пост?')
-
   if (!confirmed) return
 
   try {
     await api.delete(`/posts/${postId}`)
     posts.value = posts.value.filter((post) => post.id !== postId)
+    notifySuccess('Пост видалено.')
   } catch (err) {
-    alert(err.response?.data?.message || 'Не вдалося видалити пост.')
+    notifyError(err.response?.data?.message || 'Не вдалося видалити пост.')
   }
 }
 
@@ -77,7 +80,7 @@ onMounted(() => {
 <style scoped>
 .posts-grid {
   display: grid;
-  gap: 20px;
+  gap: 22px;
 }
 
 .post-box {
@@ -88,25 +91,12 @@ onMounted(() => {
 .actions {
   display: flex;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
-.edit-btn {
-  display: inline-block;
-  background: #2563eb;
-  color: white;
-  padding: 10px 14px;
-  border-radius: 6px;
-}
-
-.delete-btn {
-  border: none;
-  background: #dc2626;
-  color: white;
-  padding: 10px 14px;
-  border-radius: 6px;
-}
-
-.error {
-  color: red;
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>

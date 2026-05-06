@@ -1,22 +1,29 @@
 <template>
-  <div class="form-page">
-    <h1>Редагувати пост</h1>
+  <div class="card form-card">
+    <h1 class="page-title">Редагувати пост</h1>
 
-    <div v-if="pageLoading">Завантаження...</div>
-    <div v-else-if="accessDenied" class="error">
+    <div v-if="pageLoading" class="message">Завантаження...</div>
+
+    <div v-else-if="accessDenied" class="message message-error">
       У тебе немає прав для редагування цього поста.
     </div>
 
     <form v-else class="form" @submit.prevent="updatePost">
-      <input v-model="form.title" type="text" placeholder="Заголовок" />
+      <input
+          v-model="form.title"
+          type="text"
+          placeholder="Заголовок"
+          class="input"
+      />
 
       <textarea
           v-model="form.content"
           placeholder="Текст поста"
+          class="textarea"
       ></textarea>
 
       <div v-if="currentPost?.imageUrl" class="preview-box">
-        <p>Поточне зображення:</p>
+        <p class="preview-label">Поточне зображення:</p>
         <img
             :src="fullImageUrl(currentPost.imageUrl)"
             alt="post image"
@@ -25,17 +32,17 @@
       </div>
 
       <div class="file-box">
-        <label>Нове зображення поста</label>
-        <input type="file" @change="handleFileChange" accept="image/*" />
-        <small v-if="selectedFile">
+        <label class="preview-label">Нове зображення поста</label>
+        <input type="file" @change="handleFileChange" accept="image/*" class="input" />
+        <small v-if="selectedFile" class="hint">
           Обрано файл: {{ selectedFile.name }}
         </small>
-        <small v-else>
+        <small v-else class="hint">
           Якщо файл не вибрати, залишиться поточне зображення. Дозволені формати: JPG, PNG, WEBP, GIF. Максимум 5 MB.
         </small>
       </div>
 
-      <select v-model="form.category_id">
+      <select v-model="form.category_id" class="select">
         <option value="">Оберіть категорію</option>
         <option
             v-for="category in categories"
@@ -46,13 +53,18 @@
         </option>
       </select>
 
-      <button type="submit" :disabled="loading">
+      <button type="submit" :disabled="loading" class="btn">
         {{ loading ? 'Оновлення...' : 'Оновити пост' }}
       </button>
     </form>
 
-    <p v-if="successMessage" class="success">{{ successMessage }}</p>
-    <p v-if="error" class="error">{{ error }}</p>
+    <div v-if="successMessage" class="message message-success">
+      {{ successMessage }}
+    </div>
+
+    <div v-if="error" class="message message-error">
+      {{ error }}
+    </div>
   </div>
 </template>
 
@@ -134,7 +146,7 @@ async function loadPage() {
     ])
 
     checkAccess()
-  } catch (err) {
+  } catch {
     error.value = 'Не вдалося завантажити дані поста.'
   } finally {
     pageLoading.value = false
@@ -190,40 +202,22 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.form-page {
-  max-width: 700px;
-  margin: 0 auto;
-  background: white;
-  padding: 24px;
-  border-radius: 10px;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-input,
-textarea,
-select {
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-}
-
-textarea {
-  min-height: 180px;
-}
-
 .preview-box {
-  margin: 10px 0;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.preview-label {
+  margin: 0 0 10px;
+  font-weight: 600;
 }
 
 .preview-image {
   width: 100%;
-  max-width: 300px;
-  border-radius: 8px;
+  max-width: 340px;
+  border-radius: 10px;
   display: block;
 }
 
@@ -233,25 +227,8 @@ textarea {
   gap: 6px;
 }
 
-small {
-  color: #666;
-}
-
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 6px;
-}
-
-.error {
-  color: red;
-  margin-top: 12px;
-}
-
-.success {
-  color: green;
-  margin-top: 12px;
+.hint {
+  color: #6b7280;
+  font-size: 13px;
 }
 </style>

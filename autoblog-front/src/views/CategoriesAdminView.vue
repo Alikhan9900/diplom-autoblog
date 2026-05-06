@@ -1,8 +1,8 @@
 <template>
   <div class="page">
-    <h1>Керування категоріями</h1>
+    <h1 class="page-title">Керування категоріями</h1>
 
-    <div class="card">
+    <section class="card form-card admin-card">
       <h2>Створити категорію</h2>
 
       <form class="form" @submit.prevent="createCategory">
@@ -10,23 +10,31 @@
             v-model="createForm.name"
             type="text"
             placeholder="Назва категорії"
+            class="input"
         />
 
-        <button type="submit" :disabled="createLoading">
+        <button type="submit" :disabled="createLoading" class="btn">
           {{ createLoading ? 'Створення...' : 'Створити категорію' }}
         </button>
       </form>
 
-      <p v-if="createSuccess" class="success">{{ createSuccess }}</p>
-      <p v-if="createError" class="error">{{ createError }}</p>
-    </div>
+      <div v-if="createSuccess" class="message message-success">
+        {{ createSuccess }}
+      </div>
 
-    <div class="card">
+      <div v-if="createError" class="message message-error">
+        {{ createError }}
+      </div>
+    </section>
+
+    <section class="card admin-card list-card">
       <h2>Список категорій</h2>
 
-      <div v-if="loading">Завантаження...</div>
-      <div v-else-if="error" class="error">{{ error }}</div>
-      <div v-else-if="categories.length === 0">Категорій поки немає.</div>
+      <div v-if="loading" class="message">Завантаження...</div>
+      <div v-else-if="error" class="message message-error">{{ error }}</div>
+      <div v-else-if="categories.length === 0" class="message">
+        Категорій поки немає.
+      </div>
 
       <div v-else class="categories-list">
         <div
@@ -36,16 +44,16 @@
         >
           <div v-if="editingCategoryId !== category.id" class="category-view">
             <div>
-              <strong>{{ category.name }}</strong>
-              <p>Кількість постів: {{ category.postsCount }}</p>
+              <strong class="category-name">{{ category.name }}</strong>
+              <p class="meta-text">Кількість постів: {{ category.postsCount }}</p>
             </div>
 
             <div class="actions">
-              <button @click="startEdit(category)" class="edit-btn">
+              <button @click="startEdit(category)" class="btn">
                 Редагувати
               </button>
 
-              <button @click="deleteCategory(category)" class="delete-btn">
+              <button @click="deleteCategory(category)" class="btn btn-danger">
                 Видалити
               </button>
             </div>
@@ -56,29 +64,33 @@
                 v-model="editForm.name"
                 type="text"
                 placeholder="Нова назва категорії"
+                class="input"
             />
 
             <div class="actions">
-              <button @click="updateCategory(category.id)" :disabled="editLoading">
+              <button @click="updateCategory(category.id)" :disabled="editLoading" class="btn">
                 {{ editLoading ? 'Збереження...' : 'Зберегти' }}
               </button>
 
-              <button @click="cancelEdit" class="cancel-btn">
+              <button @click="cancelEdit" class="btn cancel-btn">
                 Скасувати
               </button>
             </div>
 
-            <p v-if="editError" class="error">{{ editError }}</p>
+            <div v-if="editError" class="message message-error">
+              {{ editError }}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import api from '../api/axios'
+import { useNotifications } from '../composables/notifications'
 
 const categories = ref([])
 const loading = ref(true)
@@ -100,6 +112,8 @@ const editForm = reactive({
   name: ''
 })
 
+const { notifyError, notifySuccess } = useNotifications()
+
 async function fetchCategories() {
   loading.value = true
   error.value = ''
@@ -107,7 +121,7 @@ async function fetchCategories() {
   try {
     const response = await api.get('/categories')
     categories.value = response.data
-  } catch (err) {
+  } catch {
     error.value = 'Не вдалося завантажити категорії.'
   } finally {
     loading.value = false
@@ -142,6 +156,7 @@ async function createCategory() {
     createSuccess.value = response.data.message
     createForm.name = ''
     await fetchCategories()
+    notifySuccess('Категорію створено.')
   } catch (err) {
     createError.value = collectErrors(err, 'Не вдалося створити категорію.')
   } finally {
@@ -173,6 +188,7 @@ async function updateCategory(categoryId) {
     editingCategoryId.value = null
     editForm.name = ''
     await fetchCategories()
+    notifySuccess('Категорію оновлено.')
   } catch (err) {
     editError.value = collectErrors(err, 'Не вдалося оновити категорію.')
   } finally {
@@ -190,8 +206,9 @@ async function deleteCategory(category) {
   try {
     await api.delete(`/categories/${category.id}`)
     await fetchCategories()
+    notifySuccess('Категорію видалено.')
   } catch (err) {
-    alert(collectErrors(err, 'Не вдалося видалити категорію.'))
+    notifyError(collectErrors(err, 'Не вдалося видалити категорію.'))
   }
 }
 
@@ -203,33 +220,20 @@ onMounted(() => {
 <style scoped>
 .page {
   display: grid;
-  gap: 20px;
+  gap: 22px;
 }
 
-.card {
-  background: white;
+.admin-card {
   padding: 24px;
-  border-radius: 10px;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.admin-card h2 {
+  margin-top: 0;
+  margin-bottom: 16px;
 }
 
-input {
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-}
-
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 10px 14px;
-  border-radius: 6px;
+.list-card {
+  padding-bottom: 16px;
 }
 
 .categories-list {
@@ -239,8 +243,9 @@ button {
 
 .category-item {
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 16px;
+  background: #fafafa;
 }
 
 .category-view,
@@ -251,31 +256,25 @@ button {
   gap: 16px;
 }
 
+.category-name {
+  font-size: 18px;
+}
+
 .actions {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.edit-btn {
-  background: #2563eb;
-}
-
-.delete-btn {
-  background: #dc2626;
-}
-
 .cancel-btn {
   background: #6b7280;
 }
 
-.error {
-  color: red;
-  margin-top: 10px;
-}
-
-.success {
-  color: green;
-  margin-top: 10px;
+@media (max-width: 768px) {
+  .category-view,
+  .category-edit {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 </style>

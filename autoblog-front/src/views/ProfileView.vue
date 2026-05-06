@@ -1,64 +1,106 @@
 <template>
   <div class="profile-page">
-    <h1>Мій профіль</h1>
+    <h1 class="page-title">Мій профіль</h1>
 
-    <div v-if="loading">Завантаження...</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
+    <div v-if="loading" class="message">Завантаження...</div>
+    <div v-else-if="error" class="message message-error">{{ error }}</div>
 
-    <div v-else-if="profile" class="profile-card">
-      <p><strong>Ім’я:</strong> {{ profile.name }}</p>
-      <p><strong>Email:</strong> {{ profile.email }}</p>
-      <p><strong>Ролі:</strong> {{ profile.roles.join(', ') }}</p>
-      <p><strong>Кількість постів:</strong> {{ profile.postsCount }}</p>
-      <p><strong>Кількість коментарів:</strong> {{ profile.commentsCount }}</p>
-      <p><strong>Кількість лайків:</strong> {{ profile.likesCount }}</p>
-    </div>
+    <div v-else-if="profile" class="grid">
+      <section class="card profile-card stats-card">
+        <h2>Інформація</h2>
 
-    <div v-if="profile" class="profile-card">
-      <h2>Редагувати профіль</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Ім’я</span>
+            <strong>{{ profile.name }}</strong>
+          </div>
 
-      <form class="form" @submit.prevent="updateProfile">
-        <input v-model="profileForm.name" type="text" placeholder="Ім’я" />
-        <input v-model="profileForm.email" type="email" placeholder="Email" />
+          <div class="stat-box">
+            <span class="stat-label">Email</span>
+            <strong>{{ profile.email }}</strong>
+          </div>
 
-        <button type="submit" :disabled="updateLoading">
-          {{ updateLoading ? 'Оновлення...' : 'Оновити профіль' }}
-        </button>
-      </form>
+          <div class="stat-box">
+            <span class="stat-label">Ролі</span>
+            <strong>{{ profile.roles.join(', ') }}</strong>
+          </div>
 
-      <p v-if="successMessage" class="success">{{ successMessage }}</p>
-      <p v-if="updateError" class="error">{{ updateError }}</p>
-    </div>
+          <div class="stat-box">
+            <span class="stat-label">Постів</span>
+            <strong>{{ profile.postsCount }}</strong>
+          </div>
 
-    <div v-if="profile" class="profile-card">
-      <h2>Змінити пароль</h2>
+          <div class="stat-box">
+            <span class="stat-label">Коментарів</span>
+            <strong>{{ profile.commentsCount }}</strong>
+          </div>
 
-      <form class="form" @submit.prevent="changePassword">
-        <input
-            v-model="passwordForm.current_password"
-            type="password"
-            placeholder="Поточний пароль"
-        />
+          <div class="stat-box">
+            <span class="stat-label">Лайків</span>
+            <strong>{{ profile.likesCount }}</strong>
+          </div>
+        </div>
+      </section>
 
-        <input
-            v-model="passwordForm.new_password"
-            type="password"
-            placeholder="Новий пароль"
-        />
+      <section class="card form-card profile-form-card">
+        <h2>Редагувати профіль</h2>
 
-        <input
-            v-model="passwordForm.confirm_password"
-            type="password"
-            placeholder="Підтверди новий пароль"
-        />
+        <form class="form" @submit.prevent="updateProfile">
+          <input v-model="profileForm.name" type="text" placeholder="Ім’я" class="input" />
+          <input v-model="profileForm.email" type="email" placeholder="Email" class="input" />
 
-        <button type="submit" :disabled="passwordLoading">
-          {{ passwordLoading ? 'Збереження...' : 'Змінити пароль' }}
-        </button>
-      </form>
+          <button type="submit" :disabled="updateLoading" class="btn">
+            {{ updateLoading ? 'Оновлення...' : 'Оновити профіль' }}
+          </button>
+        </form>
 
-      <p v-if="passwordSuccessMessage" class="success">{{ passwordSuccessMessage }}</p>
-      <p v-if="passwordError" class="error">{{ passwordError }}</p>
+        <div v-if="successMessage" class="message message-success">
+          {{ successMessage }}
+        </div>
+
+        <div v-if="updateError" class="message message-error">
+          {{ updateError }}
+        </div>
+      </section>
+
+      <section class="card form-card profile-form-card">
+        <h2>Змінити пароль</h2>
+
+        <form class="form" @submit.prevent="changePassword">
+          <input
+              v-model="passwordForm.current_password"
+              type="password"
+              placeholder="Поточний пароль"
+              class="input"
+          />
+
+          <input
+              v-model="passwordForm.new_password"
+              type="password"
+              placeholder="Новий пароль"
+              class="input"
+          />
+
+          <input
+              v-model="passwordForm.confirm_password"
+              type="password"
+              placeholder="Підтверди новий пароль"
+              class="input"
+          />
+
+          <button type="submit" :disabled="passwordLoading" class="btn">
+            {{ passwordLoading ? 'Збереження...' : 'Змінити пароль' }}
+          </button>
+        </form>
+
+        <div v-if="passwordSuccessMessage" class="message message-success">
+          {{ passwordSuccessMessage }}
+        </div>
+
+        <div v-if="passwordError" class="message message-error">
+          {{ passwordError }}
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -181,44 +223,38 @@ onMounted(() => {
 
 <style scoped>
 .profile-page {
-  max-width: 700px;
+  max-width: 980px;
   margin: 0 auto;
-  display: grid;
-  gap: 20px;
 }
 
-.profile-card {
-  background: white;
+.stats-card,
+.profile-form-card {
   padding: 24px;
-  border-radius: 10px;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 16px;
+.stats-card h2,
+.profile-form-card h2 {
+  margin-top: 0;
+  margin-bottom: 16px;
 }
 
-input {
-  padding: 12px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
 }
 
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 6px;
+.stat-box {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
 }
 
-.error {
-  color: red;
-}
-
-.success {
-  color: green;
+.stat-label {
+  display: block;
+  color: #6b7280;
+  font-size: 13px;
+  margin-bottom: 8px;
 }
 </style>

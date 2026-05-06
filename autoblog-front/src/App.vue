@@ -1,6 +1,7 @@
 <template>
   <div class="app">
     <AppHeader />
+    <ToastContainer />
 
     <main class="container main-content">
       <router-view />
@@ -13,6 +14,7 @@
 <script setup>
 import AppHeader from './components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue'
+import ToastContainer from './components/ToastContainer.vue'
 </script>
 
 <style>

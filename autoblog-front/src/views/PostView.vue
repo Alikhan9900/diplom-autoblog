@@ -1,7 +1,7 @@
 <template>
-  <div v-if="loading">Завантаження...</div>
-  <div v-else-if="error" class="error">{{ error }}</div>
-  <div v-else-if="post" class="post-page">
+  <div v-if="loading" class="message">Завантаження...</div>
+  <div v-else-if="error" class="message message-error">{{ error }}</div>
+  <div v-else-if="post" class="card post-page">
     <img
         v-if="post.imageUrl"
         :src="fullImageUrl(post.imageUrl)"
@@ -9,57 +9,71 @@
         class="post-image"
     />
 
-    <h1>{{ post.title }}</h1>
+    <div class="post-content-wrap">
+      <div class="post-head">
+        <span class="category-badge">
+          {{ post.category?.name || 'Без категорії' }}
+        </span>
+        <span class="meta-text">❤️ {{ post.likesCount }}</span>
+      </div>
 
-    <p class="meta">
-      Автор: {{ post.author?.name }} |
-      Категорія: {{ post.category?.name }} |
-      Лайки: {{ post.likesCount }}
-    </p>
+      <h1 class="page-title post-title">{{ post.title }}</h1>
 
-    <p class="content">{{ post.content }}</p>
+      <p class="meta-line">
+        Автор: <strong>{{ post.author?.name }}</strong>
+        <span>·</span>
+        <span>{{ formatDate(post.createdAt) }}</span>
+      </p>
 
-    <div class="actions" v-if="isAuthenticated">
-      <button v-if="!post.likedByCurrentUser" @click="likePost">
-        Лайкнути
-      </button>
+      <div class="content">
+        {{ post.content }}
+      </div>
 
-      <button v-else @click="unlikePost" class="danger">
-        Прибрати лайк
-      </button>
-
-      <template v-if="canManagePost">
-        <router-link
-            :to="{ name: 'edit-post', params: { id: post.id } }"
-            class="edit-link"
-        >
-          Редагувати
-        </router-link>
-
-        <button @click="deletePost" class="danger">
-          Видалити
+      <div class="actions" v-if="isAuthenticated">
+        <button v-if="!post.likedByCurrentUser" @click="likePost" class="btn">
+          Лайкнути
         </button>
-      </template>
-    </div>
 
-    <div v-if="isAuthenticated" class="comment-form-box">
-      <h2>Додати коментар</h2>
-
-      <form @submit.prevent="createComment" class="comment-form">
-        <textarea
-            v-model="commentText"
-            placeholder="Напиши свій коментар..."
-        ></textarea>
-
-        <button type="submit" :disabled="commentLoading">
-          {{ commentLoading ? 'Додавання...' : 'Додати коментар' }}
+        <button v-else @click="unlikePost" class="btn btn-danger">
+          Прибрати лайк
         </button>
-      </form>
 
-      <p v-if="commentError" class="error">{{ commentError }}</p>
+        <template v-if="canManagePost">
+          <router-link
+              :to="{ name: 'edit-post', params: { id: post.id } }"
+              class="btn link-btn"
+          >
+            Редагувати
+          </router-link>
+
+          <button @click="deletePost" class="btn btn-danger">
+            Видалити
+          </button>
+        </template>
+      </div>
+
+      <div v-if="isAuthenticated" class="comment-box">
+        <h2>Додати коментар</h2>
+
+        <form @submit.prevent="createComment" class="form">
+          <textarea
+              v-model="commentText"
+              placeholder="Напиши свій коментар..."
+              class="textarea"
+          ></textarea>
+
+          <button type="submit" :disabled="commentLoading" class="btn">
+            {{ commentLoading ? 'Додавання...' : 'Додати коментар' }}
+          </button>
+        </form>
+
+        <div v-if="commentError" class="message message-error">
+          {{ commentError }}
+        </div>
+      </div>
+
+      <CommentList :comments="comments" />
     </div>
-
-    <CommentList :comments="comments" />
   </div>
 </template>
 
@@ -69,6 +83,7 @@ import { useRoute, useRouter } from 'vue-router'
 import api from '../api/axios'
 import CommentList from '../components/CommentList.vue'
 import { useAuth } from '../composables/auth'
+import { useNotifications } from '../composables/notifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -82,6 +97,7 @@ const commentError = ref('')
 const commentLoading = ref(false)
 
 const { isAuthenticated, user, setUser } = useAuth()
+const { notifyError, notifySuccess } = useNotifications()
 
 const canManagePost = computed(() => {
   if (!post.value || !user.value) return false
@@ -96,6 +112,11 @@ function fullImageUrl(imageUrl) {
   return `http://127.0.0.1:8000${imageUrl}`
 }
 
+function formatDate(date) {
+  if (!date) return ''
+  return new Date(date).toLocaleDateString('uk-UA')
+}
+
 async function fetchCurrentUser() {
   if (!isAuthenticated.value) {
     setUser(null)
@@ -105,7 +126,7 @@ async function fetchCurrentUser() {
   try {
     const response = await api.get('/me')
     setUser(response.data)
-  } catch (err) {
+  } catch {
     setUser(null)
   }
 }
@@ -130,7 +151,7 @@ async function loadPage() {
       fetchComments(),
       fetchCurrentUser()
     ])
-  } catch (err) {
+  } catch {
     error.value = 'Не вдалося завантажити пост.'
   } finally {
     loading.value = false
@@ -141,8 +162,9 @@ async function likePost() {
   try {
     await api.post(`/posts/${route.params.id}/like`)
     await fetchPost()
+    notifySuccess('Пост лайкнуто.')
   } catch (err) {
-    alert(err.response?.data?.message || 'Не вдалося лайкнути пост.')
+    notifyError(err.response?.data?.message || 'Не вдалося лайкнути пост.')
   }
 }
 
@@ -150,8 +172,9 @@ async function unlikePost() {
   try {
     await api.delete(`/posts/${route.params.id}/like`)
     await fetchPost()
+    notifySuccess('Лайк прибрано.')
   } catch (err) {
-    alert(err.response?.data?.message || 'Не вдалося прибрати лайк.')
+    notifyError(err.response?.data?.message || 'Не вдалося прибрати лайк.')
   }
 }
 
@@ -166,6 +189,7 @@ async function createComment() {
 
     commentText.value = ''
     await fetchComments()
+    notifySuccess('Коментар додано.')
   } catch (err) {
     if (err.response?.data?.errors) {
       const errors = err.response.data.errors
@@ -186,14 +210,14 @@ async function createComment() {
 
 async function deletePost() {
   const confirmed = window.confirm('Ти впевнений, що хочеш видалити цей пост?')
-
   if (!confirmed) return
 
   try {
     await api.delete(`/posts/${route.params.id}`)
+    notifySuccess('Пост видалено.')
     router.push('/my-posts')
   } catch (err) {
-    alert(err.response?.data?.message || 'Не вдалося видалити пост.')
+    notifyError(err.response?.data?.message || 'Не вдалося видалити пост.')
   }
 }
 
@@ -204,74 +228,77 @@ onMounted(() => {
 
 <style scoped>
 .post-page {
-  background: white;
-  padding: 24px;
-  border-radius: 10px;
+  overflow: hidden;
 }
 
 .post-image {
   width: 100%;
-  max-height: 420px;
+  max-height: 460px;
   object-fit: cover;
-  border-radius: 10px;
+  display: block;
+}
+
+.post-content-wrap {
+  padding: 24px;
+}
+
+.post-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.category-badge {
+  display: inline-block;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.post-title {
+  margin-bottom: 10px;
+}
+
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #6b7280;
   margin-bottom: 18px;
 }
 
-.meta {
-  color: #666;
-  margin-bottom: 16px;
-}
-
 .content {
-  line-height: 1.7;
-  margin-bottom: 20px;
+  line-height: 1.8;
+  white-space: pre-line;
+  margin-bottom: 24px;
 }
 
 .actions {
   display: flex;
   gap: 12px;
-  margin-bottom: 24px;
   flex-wrap: wrap;
+  margin-bottom: 28px;
 }
 
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 10px 14px;
-  border-radius: 6px;
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.danger {
-  background: #dc2626;
+.comment-box {
+  padding-top: 8px;
+  margin-bottom: 24px;
 }
 
-.edit-link {
-  display: inline-block;
-  background: #2563eb;
-  color: white;
-  padding: 10px 14px;
-  border-radius: 6px;
-}
-
-.comment-form-box {
-  margin-top: 30px;
-}
-
-.comment-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-textarea {
-  min-height: 100px;
-  padding: 12px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-}
-
-.error {
-  color: red;
+@media (max-width: 768px) {
+  .post-content-wrap {
+    padding: 18px;
+  }
 }
 </style>

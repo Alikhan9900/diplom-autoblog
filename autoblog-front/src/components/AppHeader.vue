@@ -3,16 +3,21 @@
     <div class="header-inner">
       <router-link to="/" class="logo">
         <span class="logo-badge">A</span>
-        <span>Автоблог</span>
+        <span>Автомайданчик</span>
       </router-link>
 
       <nav class="nav">
-        <router-link to="/">Головна</router-link>
+        <router-link to="/">Блог</router-link>
+        <router-link to="/cars">Авто</router-link>
 
         <template v-if="isAuthenticated">
           <router-link to="/create-post">Створити пост</router-link>
           <router-link to="/my-posts">Мої пости</router-link>
           <router-link to="/profile">Профіль</router-link>
+
+          <router-link v-if="isAdmin" to="/admin/cars">
+            Керування авто
+          </router-link>
 
           <router-link v-if="isAdmin" to="/admin/categories">
             Категорії

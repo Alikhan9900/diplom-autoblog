@@ -32,9 +32,11 @@ security:
     access_control:
         - { path: ^/api/register, roles: PUBLIC_ACCESS }
         - { path: ^/api/login_check, roles: PUBLIC_ACCESS }
-        - { path: ^/api/posts$, methods: [GET], roles: PUBLIC_ACCESS }
-        - { path: ^/api/posts/\d+$, methods: [GET], roles: PUBLIC_ACCESS }
-        - { path: ^/api/posts/\d+/comments$, methods: [GET], roles: PUBLIC_ACCESS }
-        - { path: ^/api/categories$, methods: [GET], roles: PUBLIC_ACCESS }
-        - { path: ^/api/categories/\d+$, methods: [GET], roles: PUBLIC_ACCESS }
+        - { path: ^/api/posts$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/posts/\d+$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/posts/\d+/comments$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/categories$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/categories/\d+$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/cars$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/cars/\d+$, methods: [ GET ], roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }

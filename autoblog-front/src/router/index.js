@@ -9,6 +9,11 @@ import MyPostsView from '../views/MyPostsView.vue'
 import EditPostView from '../views/EditPostView.vue'
 import CategoriesAdminView from '../views/CategoriesAdminView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
+import CarsView from '../views/CarsView.vue'
+import CarDetailsView from '../views/CarDetailsView.vue'
+import AdminCarsView from '../views/AdminCarsView.vue'
+import AdminCarFormView from '../views/AdminCarFormView.vue'
+import AdminCarImagesView from '../views/AdminCarImagesView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -16,9 +21,15 @@ const router = createRouter({
     history: createWebHistory(),
     routes: [
         { path: '/', name: 'home', component: HomeView },
+
+        { path: '/cars', name: 'cars', component: CarsView },
+        { path: '/cars/:id', name: 'car-details', component: CarDetailsView },
+
         { path: '/login', name: 'login', component: LoginView },
         { path: '/register', name: 'register', component: RegisterView },
+
         { path: '/posts/:id', name: 'post', component: PostView },
+
         {
             path: '/profile',
             name: 'profile',
@@ -47,6 +58,30 @@ const router = createRouter({
             path: '/admin/categories',
             name: 'admin-categories',
             component: CategoriesAdminView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/cars',
+            name: 'admin-cars',
+            component: AdminCarsView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/cars/create',
+            name: 'admin-car-create',
+            component: AdminCarFormView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/cars/:id/edit',
+            name: 'admin-car-edit',
+            component: AdminCarFormView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/cars/:id/images',
+            name: 'admin-car-images',
+            component: AdminCarImagesView,
             meta: { requiresAuth: true, requiresAdmin: true }
         },
         {

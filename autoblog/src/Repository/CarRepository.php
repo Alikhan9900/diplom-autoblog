@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Repository;
+
+use App\Entity\Car;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+class CarRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Car::class);
+    }
+
+    public function findByFilters(
+        ?string $search = null,
+        ?string $brand = null,
+        ?string $model = null,
+        ?string $status = null,
+        ?string $fuelType = null,
+        ?string $transmission = null,
+        ?string $bodyType = null,
+        ?int $yearFrom = null,
+        ?int $yearTo = null,
+        ?float $priceFrom = null,
+        ?float $priceTo = null,
+        string $sort = 'newest',
+        int $page = 1,
+        int $limit = 9
+    ): array {
+        $qb = $this->createQueryBuilder('c');
+
+        if ($search !== null && trim($search) !== '') {
+            $qb->andWhere('LOWER(c.brand) LIKE :search OR LOWER(c.model) LIKE :search OR LOWER(c.vin) LIKE :search')
+                ->setParameter('search', '%' . mb_strtolower(trim($search)) . '%');
+        }
+
+        if ($brand !== null && trim($brand) !== '') {
+            $qb->andWhere('LOWER(c.brand) = :brand')
+                ->setParameter('brand', mb_strtolower(trim($brand)));
+        }
+
+        if ($model !== null && trim($model) !== '') {
+            $qb->andWhere('LOWER(c.model) LIKE :model')
+                ->setParameter('model', '%' . mb_strtolower(trim($model)) . '%');
+        }
+
+        if ($status !== null && trim($status) !== '') {
+            $qb->andWhere('c.status = :status')
+                ->setParameter('status', $status);
+        }
+
+        if ($fuelType !== null && trim($fuelType) !== '') {
+            $qb->andWhere('LOWER(c.fuelType) = :fuelType')
+                ->setParameter('fuelType', mb_strtolower(trim($fuelType)));
+        }
+
+        if ($transmission !== null && trim($transmission) !== '') {
+            $qb->andWhere('LOWER(c.transmission) = :transmission')
+                ->setParameter('transmission', mb_strtolower(trim($transmission)));
+        }
+
+        if ($bodyType !== null && trim($bodyType) !== '') {
+            $qb->andWhere('LOWER(c.bodyType) = :bodyType')
+                ->setParameter('bodyType', mb_strtolower(trim($bodyType)));
+        }
+
+        if ($yearFrom !== null) {
+            $qb->andWhere('c.year >= :yearFrom')
+                ->setParameter('yearFrom', $yearFrom);
+        }
+
+        if ($yearTo !== null) {
+            $qb->andWhere('c.year <= :yearTo')
+                ->setParameter('yearTo', $yearTo);
+        }
+
+        if ($priceFrom !== null) {
+            $qb->andWhere('c.price >= :priceFrom')
+                ->setParameter('priceFrom', $priceFrom);
+        }
+
+        if ($priceTo !== null) {
+            $qb->andWhere('c.price <= :priceTo')
+                ->setParameter('priceTo', $priceTo);
+        }
+
+        switch ($sort) {
+            case 'oldest':
+                $qb->orderBy('c.createdAt', 'ASC');
+                break;
+            case 'price_asc':
+                $qb->orderBy('c.price', 'ASC');
+                break;
+            case 'price_desc':
+                $qb->orderBy('c.price', 'DESC');
+                break;
+            case 'year_desc':
+                $qb->orderBy('c.year', 'DESC');
+                break;
+            case 'year_asc':
+                $qb->orderBy('c.year', 'ASC');
+                break;
+            case 'newest':
+            default:
+                $qb->orderBy('c.createdAt', 'DESC');
+                break;
+        }
+
+        $offset = ($page - 1) * $limit;
+
+        $items = $qb
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        $countQb = $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)');
+
+        if ($search !== null && trim($search) !== '') {
+            $countQb->andWhere('LOWER(c.brand) LIKE :search OR LOWER(c.model) LIKE :search OR LOWER(c.vin) LIKE :search')
+                ->setParameter('search', '%' . mb_strtolower(trim($search)) . '%');
+        }
+
+        if ($brand !== null && trim($brand) !== '') {
+            $countQb->andWhere('LOWER(c.brand) = :brand')
+                ->setParameter('brand', mb_strtolower(trim($brand)));
+        }
+
+        if ($model !== null && trim($model) !== '') {
+            $countQb->andWhere('LOWER(c.model) LIKE :model')
+                ->setParameter('model', '%' . mb_strtolower(trim($model)) . '%');
+        }
+
+        if ($status !== null && trim($status) !== '') {
+            $countQb->andWhere('c.status = :status')
+                ->setParameter('status', $status);
+        }
+
+        if ($fuelType !== null && trim($fuelType) !== '') {
+            $countQb->andWhere('LOWER(c.fuelType) = :fuelType')
+                ->setParameter('fuelType', mb_strtolower(trim($fuelType)));
+        }
+
+        if ($transmission !== null && trim($transmission) !== '') {
+            $countQb->andWhere('LOWER(c.transmission) = :transmission')
+                ->setParameter('transmission', mb_strtolower(trim($transmission)));
+        }
+
+        if ($bodyType !== null && trim($bodyType) !== '') {
+            $countQb->andWhere('LOWER(c.bodyType) = :bodyType')
+                ->setParameter('bodyType', mb_strtolower(trim($bodyType)));
+        }
+
+        if ($yearFrom !== null) {
+            $countQb->andWhere('c.year >= :yearFrom')
+                ->setParameter('yearFrom', $yearFrom);
+        }
+
+        if ($yearTo !== null) {
+            $countQb->andWhere('c.year <= :yearTo')
+                ->setParameter('yearTo', $yearTo);
+        }
+
+        if ($priceFrom !== null) {
+            $countQb->andWhere('c.price >= :priceFrom')
+                ->setParameter('priceFrom', $priceFrom);
+        }
+
+        if ($priceTo !== null) {
+            $countQb->andWhere('c.price <= :priceTo')
+                ->setParameter('priceTo', $priceTo);
+        }
+
+        $total = (int) $countQb->getQuery()->getSingleScalarResult();
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'limit' => $limit,
+            'pages' => (int) ceil($total / $limit),
+        ];
+    }
+}

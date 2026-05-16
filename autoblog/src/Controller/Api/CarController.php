@@ -10,6 +10,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use App\Entity\CarPriceHistory;
+use App\Entity\CarStatusHistory;
 
 #[Route('/api/cars')]
 class CarController extends AbstractController
@@ -143,8 +145,41 @@ class CarController extends AbstractController
             ], 422);
         }
 
+        $oldPrice = $car->getPrice();
+        $oldStatus = $car->getStatus();
+        $oldCurrency = $car->getCurrency();
+        $user = $this->getUser();
+
         $this->fillCarFromData($car, $data);
         $car->setUpdatedAt(new \DateTimeImmutable());
+
+        if ($oldPrice !== null && (float) $oldPrice !== (float) $car->getPrice()) {
+            $priceHistory = new CarPriceHistory();
+            $priceHistory->setCar($car);
+            $priceHistory->setOldPrice((float) $oldPrice);
+            $priceHistory->setNewPrice((float) $car->getPrice());
+            $priceHistory->setCurrency($oldCurrency ?? $car->getCurrency() ?? 'USD');
+
+            if ($user instanceof User) {
+                $priceHistory->setChangedBy($user);
+            }
+
+            $entityManager->persist($priceHistory);
+        }
+
+        if ($oldStatus !== null && $oldStatus !== $car->getStatus()) {
+            $statusHistory = new CarStatusHistory();
+            $statusHistory->setCar($car);
+            $statusHistory->setOldStatus($oldStatus);
+            $statusHistory->setNewStatus((string) $car->getStatus());
+            $statusHistory->setComment($data['statusComment'] ?? null);
+
+            if ($user instanceof User) {
+                $statusHistory->setChangedBy($user);
+            }
+
+            $entityManager->persist($statusHistory);
+        }
 
         $entityManager->flush();
 

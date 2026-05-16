@@ -39,6 +39,13 @@
           </router-link>
 
           <router-link
+              :to="{ name: 'admin-car-history', params: { id: car.id } }"
+              class="btn"
+          >
+            Історія
+          </router-link>
+
+          <router-link
               :to="{ name: 'admin-car-edit', params: { id: car.id } }"
               class="btn"
           >

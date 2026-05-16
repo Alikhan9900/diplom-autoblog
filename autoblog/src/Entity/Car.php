@@ -92,13 +92,26 @@ class Car
     #[ORM\OneToMany(mappedBy: 'car', targetEntity: CarImage::class, orphanRemoval: true)]
     private Collection $images;
 
+    #[ORM\OneToMany(mappedBy: 'car', targetEntity: CarPriceHistory::class, orphanRemoval: true)]
+    private Collection $priceHistories;
+
+    #[ORM\OneToMany(mappedBy: 'car', targetEntity: CarStatusHistory::class, orphanRemoval: true)]
+    private Collection $statusHistories;
+
+    #[ORM\OneToMany(mappedBy: 'car', targetEntity: CarOwnerHistory::class, orphanRemoval: true)]
+    private Collection $ownerHistories;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->arrivalDate = new \DateTimeImmutable();
         $this->status = self::STATUS_AVAILABLE;
         $this->currency = 'USD';
+
         $this->images = new ArrayCollection();
+        $this->priceHistories = new ArrayCollection();
+        $this->statusHistories = new ArrayCollection();
+        $this->ownerHistories = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -383,5 +396,91 @@ class Car
         }
 
         return $this->images->first() ?: null;
+    }
+    /**
+     * @return Collection<int, CarPriceHistory>
+     */
+    public function getPriceHistories(): Collection
+    {
+        return $this->priceHistories;
+    }
+
+    public function addPriceHistory(CarPriceHistory $priceHistory): static
+    {
+        if (!$this->priceHistories->contains($priceHistory)) {
+            $this->priceHistories->add($priceHistory);
+            $priceHistory->setCar($this);
+        }
+
+        return $this;
+    }
+
+    public function removePriceHistory(CarPriceHistory $priceHistory): static
+    {
+        if ($this->priceHistories->removeElement($priceHistory)) {
+            if ($priceHistory->getCar() === $this) {
+                $priceHistory->setCar(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, CarStatusHistory>
+     */
+    public function getStatusHistories(): Collection
+    {
+        return $this->statusHistories;
+    }
+
+    public function addStatusHistory(CarStatusHistory $statusHistory): static
+    {
+        if (!$this->statusHistories->contains($statusHistory)) {
+            $this->statusHistories->add($statusHistory);
+            $statusHistory->setCar($this);
+        }
+
+        return $this;
+    }
+
+    public function removeStatusHistory(CarStatusHistory $statusHistory): static
+    {
+        if ($this->statusHistories->removeElement($statusHistory)) {
+            if ($statusHistory->getCar() === $this) {
+                $statusHistory->setCar(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, CarOwnerHistory>
+     */
+    public function getOwnerHistories(): Collection
+    {
+        return $this->ownerHistories;
+    }
+
+    public function addOwnerHistory(CarOwnerHistory $ownerHistory): static
+    {
+        if (!$this->ownerHistories->contains($ownerHistory)) {
+            $this->ownerHistories->add($ownerHistory);
+            $ownerHistory->setCar($this);
+        }
+
+        return $this;
+    }
+
+    public function removeOwnerHistory(CarOwnerHistory $ownerHistory): static
+    {
+        if ($this->ownerHistories->removeElement($ownerHistory)) {
+            if ($ownerHistory->getCar() === $this) {
+                $ownerHistory->setCar(null);
+            }
+        }
+
+        return $this;
     }
 }

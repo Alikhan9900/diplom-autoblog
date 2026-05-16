@@ -39,6 +39,18 @@
         <input v-model="form.location" class="input full" placeholder="Локація" />
       </div>
 
+      <div v-if="isEditMode" class="status-comment-box">
+        <label>Коментар до зміни статусу</label>
+        <textarea
+            v-model="form.statusComment"
+            class="textarea"
+            placeholder="Наприклад: авто заброньовано клієнтом, продано, відправлено з аукціону..."
+        ></textarea>
+        <small>
+          Це поле буде збережене в історії статусів, якщо статус авто зміниться.
+        </small>
+      </div>
+
       <textarea
           v-model="form.description"
           class="textarea"
@@ -63,8 +75,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import api from '../api/axios.js'
-import { useNotifications } from '../composables/notifications.js'
+import api from '../api/axios'
+import { useNotifications } from '../composables/notifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -94,6 +106,7 @@ const form = reactive({
   currency: 'USD',
   arrivalDate: new Date().toISOString().slice(0, 10),
   status: 'available',
+  statusComment: '',
   location: '',
   description: ''
 })
@@ -115,6 +128,7 @@ function fillForm(car) {
   form.currency = car.currency || 'USD'
   form.arrivalDate = car.arrivalDate || new Date().toISOString().slice(0, 10)
   form.status = car.status || 'available'
+  form.statusComment = ''
   form.location = car.location || ''
   form.description = car.description || ''
 }
@@ -194,6 +208,24 @@ onMounted(() => {
 
 .full {
   grid-column: 1 / -1;
+}
+
+.status-comment-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.status-comment-box label {
+  font-weight: 700;
+}
+
+.status-comment-box small {
+  color: #6b7280;
 }
 
 @media (max-width: 768px) {

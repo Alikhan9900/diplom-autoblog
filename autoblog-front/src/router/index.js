@@ -19,6 +19,7 @@ import MyOrdersView from '../views/MyOrdersView.vue'
 import AdminOrdersView from '../views/AdminOrdersView.vue'
 import OrderTrackingView from '../views/OrderTrackingView.vue'
 import AdminOrderTrackingView from '../views/AdminOrderTrackingView.vue'
+import AdminAnalyticsView from '../views/AdminAnalyticsView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -117,6 +118,12 @@ const router = createRouter({
             path: '/admin/orders/:id/tracking',
             name: 'admin-order-tracking',
             component: AdminOrderTrackingView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/analytics',
+            name: 'admin-analytics',
+            component: AdminAnalyticsView,
             meta: { requiresAuth: true, requiresAdmin: true }
         },
         {

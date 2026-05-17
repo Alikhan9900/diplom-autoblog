@@ -24,6 +24,10 @@
             Заявки
           </router-link>
 
+          <router-link v-if="isAdmin" to="/admin/analytics">
+            Аналітика
+          </router-link>
+
           <router-link v-if="isAdmin" to="/admin/categories">
             Категорії
           </router-link>

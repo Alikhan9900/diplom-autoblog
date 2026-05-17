@@ -20,6 +20,7 @@ import AdminOrdersView from '../views/AdminOrdersView.vue'
 import OrderTrackingView from '../views/OrderTrackingView.vue'
 import AdminOrderTrackingView from '../views/AdminOrderTrackingView.vue'
 import AdminAnalyticsView from '../views/AdminAnalyticsView.vue'
+import BlogView from '../views/BlogView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -27,6 +28,7 @@ const router = createRouter({
     history: createWebHistory(),
     routes: [
         { path: '/', name: 'home', component: HomeView },
+        { path: '/blog', name: 'blog', component: BlogView },
 
         { path: '/cars', name: 'cars', component: CarsView },
         { path: '/cars/:id', name: 'car-details', component: CarDetailsView },

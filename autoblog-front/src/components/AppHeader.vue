@@ -7,7 +7,8 @@
       </router-link>
 
       <nav class="nav">
-        <router-link to="/">Блог</router-link>
+        <router-link to="/">Головна</router-link>
+        <router-link to="/blog">Блог</router-link>
         <router-link to="/cars">Авто</router-link>
 
         <template v-if="isAuthenticated">

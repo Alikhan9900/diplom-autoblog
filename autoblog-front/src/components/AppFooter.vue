@@ -2,10 +2,10 @@
   <footer class="footer">
     <div class="footer-inner">
       <div class="footer-col">
-        <h3>Автоблог</h3>
+        <h3>Автомайданчик</h3>
         <p>
-          Вебплатформа для публікації, перегляду та обговорення
-          автомобільного контенту.
+          Вебплатформа для обліку автомобілів, керування заявками,
+          відстеження доставки та публікації автомобільного контенту.
         </p>
       </div>
 
@@ -13,19 +13,24 @@
         <h4>Навігація</h4>
         <div class="footer-links">
           <router-link to="/">Головна</router-link>
-          <router-link to="/register">Реєстрація</router-link>
+          <router-link to="/cars">Каталог авто</router-link>
+          <router-link to="/blog">Блог</router-link>
           <router-link to="/login">Логін</router-link>
+          <router-link to="/register">Реєстрація</router-link>
         </div>
       </div>
 
       <div class="footer-col">
-        <h4>Проєкт</h4>
-        <p>Дипломна робота на тему “Вебплатформа Автоблог”.</p>
+        <h4>Можливості</h4>
+        <p>
+          Каталог авто, історія змін, замовлення, трекінг доставки,
+          аналітика та адмін-панель.
+        </p>
       </div>
     </div>
 
     <div class="footer-bottom">
-      © 2026 Автоблог. Усі права захищені.
+      © 2026 Вебплатформа для автомобільних майданчиків. Усі права захищені.
     </div>
   </footer>
 </template>

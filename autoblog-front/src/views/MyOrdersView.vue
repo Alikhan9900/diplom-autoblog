@@ -37,13 +37,22 @@
           </p>
         </div>
 
-        <router-link
-            v-if="order.car"
-            :to="{ name: 'car-details', params: { id: order.car.id } }"
-            class="btn"
-        >
-          Переглянути авто
-        </router-link>
+        <div class="order-buttons">
+          <router-link
+              v-if="order.car"
+              :to="{ name: 'car-details', params: { id: order.car.id } }"
+              class="btn"
+          >
+            Переглянути авто
+          </router-link>
+
+          <router-link
+              :to="{ name: 'order-tracking', params: { id: order.id } }"
+              class="btn"
+          >
+            Трекінг доставки
+          </router-link>
+        </div>
       </article>
     </div>
   </div>
@@ -90,6 +99,12 @@ onMounted(() => {
 .orders-list {
   display: grid;
   gap: 18px;
+}
+
+.order-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .order-card {

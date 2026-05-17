@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20260517150530 extends AbstractMigration
+final class Version20260517161724 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -20,6 +20,7 @@ final class Version20260517150530 extends AbstractMigration
     public function up(Schema $schema): void
     {
         // this up() migration is auto-generated, please modify it to your needs
+        $this->addSql('CREATE TABLE car_order (id INT AUTO_INCREMENT NOT NULL, status VARCHAR(50) NOT NULL, customer_comment LONGTEXT DEFAULT NULL, admin_comment LONGTEXT DEFAULT NULL, customer_phone VARCHAR(100) DEFAULT NULL, created_at DATETIME NOT NULL, updated_at DATETIME DEFAULT NULL, user_id INT NOT NULL, car_id INT NOT NULL, INDEX IDX_2A82164FA76ED395 (user_id), INDEX IDX_2A82164FC3C6F69F (car_id), PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci`');
         $this->addSql('ALTER TABLE car_order ADD CONSTRAINT FK_2A82164FA76ED395 FOREIGN KEY (user_id) REFERENCES `user` (id) ON DELETE CASCADE');
         $this->addSql('ALTER TABLE car_order ADD CONSTRAINT FK_2A82164FC3C6F69F FOREIGN KEY (car_id) REFERENCES car (id) ON DELETE CASCADE');
     }
@@ -29,5 +30,6 @@ final class Version20260517150530 extends AbstractMigration
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE car_order DROP FOREIGN KEY FK_2A82164FA76ED395');
         $this->addSql('ALTER TABLE car_order DROP FOREIGN KEY FK_2A82164FC3C6F69F');
+        $this->addSql('DROP TABLE car_order');
     }
 }

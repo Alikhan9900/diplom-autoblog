@@ -17,6 +17,8 @@ import AdminCarImagesView from '../views/AdminCarImagesView.vue'
 import AdminCarHistoryView from '../views/AdminCarHistoryView.vue'
 import MyOrdersView from '../views/MyOrdersView.vue'
 import AdminOrdersView from '../views/AdminOrdersView.vue'
+import OrderTrackingView from '../views/OrderTrackingView.vue'
+import AdminOrderTrackingView from '../views/AdminOrderTrackingView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -103,6 +105,18 @@ const router = createRouter({
             path: '/admin/orders',
             name: 'admin-orders',
             component: AdminOrdersView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/orders/:id/tracking',
+            name: 'order-tracking',
+            component: OrderTrackingView,
+            meta: { requiresAuth: true }
+        },
+        {
+            path: '/admin/orders/:id/tracking',
+            name: 'admin-order-tracking',
+            component: AdminOrderTrackingView,
             meta: { requiresAuth: true, requiresAdmin: true }
         },
         {

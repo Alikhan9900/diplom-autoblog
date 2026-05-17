@@ -75,6 +75,13 @@
           </button>
 
           <router-link
+              :to="{ name: 'admin-order-tracking', params: { id: order.id } }"
+              class="btn"
+          >
+            Доставка
+          </router-link>
+
+          <router-link
               v-if="order.car"
               :to="{ name: 'car-details', params: { id: order.car.id } }"
               class="btn"

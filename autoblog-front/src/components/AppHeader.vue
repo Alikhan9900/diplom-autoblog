@@ -13,10 +13,15 @@
         <template v-if="isAuthenticated">
           <router-link to="/create-post">Створити пост</router-link>
           <router-link to="/my-posts">Мої пости</router-link>
+          <router-link to="/my-orders">Мої заявки</router-link>
           <router-link to="/profile">Профіль</router-link>
 
           <router-link v-if="isAdmin" to="/admin/cars">
             Керування авто
+          </router-link>
+
+          <router-link v-if="isAdmin" to="/admin/orders">
+            Заявки
           </router-link>
 
           <router-link v-if="isAdmin" to="/admin/categories">

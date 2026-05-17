@@ -41,6 +41,36 @@
         <p class="meta-text">
           {{ car.year }} рік · {{ car.mileage || 0 }} км · {{ car.location || 'Локація не вказана' }}
         </p>
+
+        <div v-if="isAuthenticated" class="order-box">
+          <h2>Залишити заявку</h2>
+
+          <form class="form" @submit.prevent="createOrder">
+            <input
+                v-model="orderForm.customerPhone"
+                class="input"
+                placeholder="Ваш номер телефону *"
+            />
+
+            <textarea
+                v-model="orderForm.customerComment"
+                class="textarea"
+                placeholder="Коментар до заявки"
+            ></textarea>
+
+            <button type="submit" class="btn" :disabled="orderLoading">
+              {{ orderLoading ? 'Надсилання...' : 'Залишити заявку' }}
+            </button>
+          </form>
+
+          <div v-if="orderError" class="message message-error">
+            {{ orderError }}
+          </div>
+        </div>
+
+        <div v-else class="message">
+          Щоб залишити заявку на авто, увійдіть у свій акаунт.
+        </div>
       </div>
     </div>
 
@@ -84,16 +114,28 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api/axios'
+import { useAuth } from '../composables/auth'
+import { useNotifications } from '../composables/notifications'
 
 const route = useRoute()
+const { isAuthenticated } = useAuth()
+const { notifySuccess, notifyError } = useNotifications()
 
 const car = ref(null)
 const loading = ref(true)
 const error = ref('')
 const selectedImageUrl = ref(null)
+
+const orderLoading = ref(false)
+const orderError = ref('')
+
+const orderForm = reactive({
+  customerPhone: '',
+  customerComment: ''
+})
 
 function fullImageUrl(url) {
   return `http://127.0.0.1:8000${url}`
@@ -102,6 +144,21 @@ function fullImageUrl(url) {
 function formatPrice(price, currency) {
   if (!price) return 'Ціна не вказана'
   return `${Number(price).toLocaleString('uk-UA')} ${currency || 'USD'}`
+}
+
+function collectErrors(err, defaultMessage) {
+  if (err.response?.data?.errors) {
+    const errors = err.response.data.errors
+    let messages = []
+
+    Object.values(errors).forEach((fieldErrors) => {
+      messages = messages.concat(fieldErrors)
+    })
+
+    return messages.join(' ')
+  }
+
+  return err.response?.data?.message || defaultMessage
 }
 
 async function fetchCar() {
@@ -116,6 +173,28 @@ async function fetchCar() {
     error.value = 'Не вдалося завантажити автомобіль.'
   } finally {
     loading.value = false
+  }
+}
+
+async function createOrder() {
+  orderError.value = ''
+  orderLoading.value = true
+
+  try {
+    await api.post(`/cars/${route.params.id}/orders`, {
+      customerPhone: orderForm.customerPhone,
+      customerComment: orderForm.customerComment
+    })
+
+    orderForm.customerPhone = ''
+    orderForm.customerComment = ''
+    notifySuccess('Заявку успішно створено.')
+  } catch (err) {
+    const message = collectErrors(err, 'Не вдалося створити заявку.')
+    orderError.value = message
+    notifyError(message)
+  } finally {
+    orderLoading.value = false
   }
 }
 
@@ -228,6 +307,18 @@ onMounted(() => {
 .status-reserved {
   background: #ede9fe;
   color: #5b21b6;
+}
+
+.order-box {
+  margin-top: 24px;
+  padding: 16px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+}
+
+.order-box h2 {
+  margin-top: 0;
 }
 
 .content {

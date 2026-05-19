@@ -101,6 +101,10 @@ class Car
     #[ORM\OneToMany(mappedBy: 'car', targetEntity: CarOwnerHistory::class, orphanRemoval: true)]
     private Collection $ownerHistories;
 
+    #[ORM\ManyToOne(inversedBy: 'cars')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?CarLot $carLot = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -480,6 +484,17 @@ class Car
                 $ownerHistory->setCar(null);
             }
         }
+
+        return $this;
+    }
+    public function getCarLot(): ?CarLot
+    {
+        return $this->carLot;
+    }
+
+    public function setCarLot(?CarLot $carLot): static
+    {
+        $this->carLot = $carLot;
 
         return $this;
     }

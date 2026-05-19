@@ -39,4 +39,6 @@ security:
         - { path: ^/api/categories/\d+$, methods: [ GET ], roles: PUBLIC_ACCESS }
         - { path: ^/api/cars$, methods: [ GET ], roles: PUBLIC_ACCESS }
         - { path: ^/api/cars/\d+$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/car-lots$, methods: [ GET ], roles: PUBLIC_ACCESS }
+        - { path: ^/api/car-lots/\d+$, methods: [ GET ], roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }

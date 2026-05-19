@@ -10,6 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use App\Repository\CarLotRepository;
 use App\Entity\CarPriceHistory;
 use App\Entity\CarStatusHistory;
 
@@ -36,6 +37,9 @@ class CarController extends AbstractController
             $request->query->get('yearTo') !== null ? (int) $request->query->get('yearTo') : null,
             $request->query->get('priceFrom') !== null ? (float) $request->query->get('priceFrom') : null,
             $request->query->get('priceTo') !== null ? (float) $request->query->get('priceTo') : null,
+            $request->query->get('carLotId') !== null && $request->query->get('carLotId') !== ''
+                ? (int) $request->query->get('carLotId')
+                : null,
             $request->query->get('sort', 'newest'),
             $page,
             $limit
@@ -74,7 +78,8 @@ class CarController extends AbstractController
     #[Route('', name: 'api_car_create', methods: ['POST'])]
     public function create(
         Request $request,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        CarLotRepository $carLotRepository
     ): JsonResponse {
         $adminCheck = $this->checkAdminAccess();
 
@@ -99,7 +104,7 @@ class CarController extends AbstractController
         }
 
         $car = new Car();
-        $this->fillCarFromData($car, $data);
+        $this->fillCarFromData($car, $data, $carLotRepository);
         $car->setCreatedAt(new \DateTimeImmutable());
 
         $entityManager->persist($car);
@@ -115,7 +120,8 @@ class CarController extends AbstractController
     public function update(
         ?Car $car,
         Request $request,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        CarLotRepository $carLotRepository
     ): JsonResponse {
         if (!$car) {
             return $this->json([
@@ -150,7 +156,7 @@ class CarController extends AbstractController
         $oldCurrency = $car->getCurrency();
         $user = $this->getUser();
 
-        $this->fillCarFromData($car, $data);
+        $this->fillCarFromData($car, $data, $carLotRepository);
         $car->setUpdatedAt(new \DateTimeImmutable());
 
         if ($oldPrice !== null && (float) $oldPrice !== (float) $car->getPrice()) {
@@ -214,7 +220,7 @@ class CarController extends AbstractController
         ]);
     }
 
-    private function fillCarFromData(Car $car, array $data): void
+    private function fillCarFromData(Car $car, array $data, CarLotRepository $carLotRepository): void
     {
         $car->setBrand((string) $data['brand']);
         $car->setModel((string) $data['model']);
@@ -238,6 +244,14 @@ class CarController extends AbstractController
 
         if ($arrivalDate) {
             $car->setArrivalDate(new \DateTimeImmutable((string) $arrivalDate));
+        }
+        $carLotId = $data['carLotId'] ?? null;
+
+        if ($carLotId !== null && $carLotId !== '') {
+            $carLot = $carLotRepository->find((int) $carLotId);
+            $car->setCarLot($carLot);
+        } else {
+            $car->setCarLot(null);
         }
     }
 
@@ -348,6 +362,14 @@ class CarController extends AbstractController
             'status' => $car->getStatus(),
             'statusLabel' => $this->getStatusLabel($car->getStatus()),
             'location' => $car->getLocation(),
+            'carLot' => $car->getCarLot() ? [
+                'id' => $car->getCarLot()->getId(),
+                'name' => $car->getCarLot()->getName(),
+                'city' => $car->getCarLot()->getCity(),
+                'address' => $car->getCarLot()->getAddress(),
+                'phone' => $car->getCarLot()->getPhone(),
+                'workingHours' => $car->getCarLot()->getWorkingHours(),
+            ] : null,
             'description' => $car->getDescription(),
             'images' => $images,
             'mainImageUrl' => $mainImage ? '/uploads/cars/' . $mainImage->getFilename() : null,

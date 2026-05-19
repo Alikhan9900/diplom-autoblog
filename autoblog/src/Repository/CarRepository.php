@@ -25,6 +25,7 @@ class CarRepository extends ServiceEntityRepository
         ?int $yearTo = null,
         ?float $priceFrom = null,
         ?float $priceTo = null,
+        ?int $carLotId = null,
         string $sort = 'newest',
         int $page = 1,
         int $limit = 9
@@ -84,6 +85,11 @@ class CarRepository extends ServiceEntityRepository
         if ($priceTo !== null) {
             $qb->andWhere('c.price <= :priceTo')
                 ->setParameter('priceTo', $priceTo);
+        }
+
+        if ($carLotId !== null) {
+            $qb->andWhere('c.carLot = :carLotId')
+                ->setParameter('carLotId', $carLotId);
         }
 
         switch ($sort) {

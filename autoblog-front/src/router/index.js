@@ -20,6 +20,7 @@ import AdminOrdersView from '../views/AdminOrdersView.vue'
 import OrderTrackingView from '../views/OrderTrackingView.vue'
 import AdminOrderTrackingView from '../views/AdminOrderTrackingView.vue'
 import AdminAnalyticsView from '../views/AdminAnalyticsView.vue'
+import AdminDashboardView from '../views/AdminDashboardView.vue'
 import BlogView from '../views/BlogView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
@@ -61,6 +62,12 @@ const router = createRouter({
             name: 'edit-post',
             component: EditPostView,
             meta: { requiresAuth: true }
+        },
+        {
+            path: '/admin',
+            name: 'admin-dashboard',
+            component: AdminDashboardView,
+            meta: { requiresAuth: true, requiresAdmin: true }
         },
         {
             path: '/admin/categories',

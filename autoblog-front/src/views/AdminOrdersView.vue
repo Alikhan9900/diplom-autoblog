@@ -2,6 +2,10 @@
   <div>
     <h1 class="page-title">Заявки на автомобілі</h1>
 
+    <router-link to="/admin" class="admin-back-link">
+      ← Назад в адмін-панель
+    </router-link>
+
     <div class="card filters">
       <select v-model="selectedStatus" class="select" @change="fetchOrders">
         <option value="">Усі заявки</option>
@@ -223,5 +227,11 @@ onMounted(() => {
   .order-card {
     grid-template-columns: 1fr;
   }
+}
+.admin-back-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #2563eb;
+  font-weight: 600;
 }
 </style>

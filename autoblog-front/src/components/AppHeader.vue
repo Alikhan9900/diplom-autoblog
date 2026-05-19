@@ -17,20 +17,8 @@
           <router-link to="/my-orders">Мої заявки</router-link>
           <router-link to="/profile">Профіль</router-link>
 
-          <router-link v-if="isAdmin" to="/admin/cars">
-            Керування авто
-          </router-link>
-
-          <router-link v-if="isAdmin" to="/admin/orders">
-            Заявки
-          </router-link>
-
-          <router-link v-if="isAdmin" to="/admin/analytics">
-            Аналітика
-          </router-link>
-
-          <router-link v-if="isAdmin" to="/admin/categories">
-            Категорії
+          <router-link v-if="isAdmin" to="/admin">
+            Адмін-панель
           </router-link>
 
           <button @click="logout" class="logout-btn">Вийти</button>

@@ -2,6 +2,10 @@
   <div>
     <h1 class="page-title">Аналітика майданчика</h1>
 
+    <router-link to="/admin" class="admin-back-link">
+      ← Назад в адмін-панель
+    </router-link>
+
     <div v-if="loading" class="message">Завантаження...</div>
 
     <div v-else-if="error" class="message message-error">
@@ -330,5 +334,11 @@ onMounted(() => {
     flex-direction: column;
     align-items: stretch;
   }
+}
+.admin-back-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #2563eb;
+  font-weight: 600;
 }
 </style>

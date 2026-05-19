@@ -2,6 +2,10 @@
   <div class="page">
     <h1 class="page-title">Керування категоріями</h1>
 
+    <router-link to="/admin" class="admin-back-link">
+      ← Назад в адмін-панель
+    </router-link>
+
     <section class="card form-card admin-card">
       <h2>Створити категорію</h2>
 
@@ -276,5 +280,11 @@ onMounted(() => {
     flex-direction: column;
     align-items: stretch;
   }
+}
+.admin-back-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #2563eb;
+  font-weight: 600;
 }
 </style>

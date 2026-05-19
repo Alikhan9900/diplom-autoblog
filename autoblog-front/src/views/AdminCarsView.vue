@@ -3,6 +3,10 @@
     <div class="page-head">
       <h1 class="page-title">Керування автомобілями</h1>
 
+      <router-link to="/admin" class="admin-back-link">
+        ← Назад в адмін-панель
+      </router-link>
+
       <router-link :to="{ name: 'admin-car-create' }" class="btn">
         Додати авто
       </router-link>
@@ -165,5 +169,9 @@ onMounted(() => {
     flex-direction: column;
     align-items: stretch;
   }
+}
+.admin-back-link {
+  color: #2563eb;
+  font-weight: 600;
 }
 </style>

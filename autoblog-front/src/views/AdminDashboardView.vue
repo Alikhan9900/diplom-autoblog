@@ -17,6 +17,15 @@
         </p>
       </router-link>
 
+      <router-link to="/admin/car-lots" class="card admin-card">
+        <div class="icon">🏢</div>
+        <h2>Майданчики</h2>
+        <p>
+          Керування філіями автомобільного бізнесу: місто, адреса,
+          контакти, графік роботи та кількість авто.
+        </p>
+      </router-link>
+
       <router-link to="/admin/orders" class="card admin-card">
         <div class="icon">📋</div>
         <h2>Заявки</h2>

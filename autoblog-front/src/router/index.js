@@ -21,6 +21,7 @@ import OrderTrackingView from '../views/OrderTrackingView.vue'
 import AdminOrderTrackingView from '../views/AdminOrderTrackingView.vue'
 import AdminAnalyticsView from '../views/AdminAnalyticsView.vue'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
+import AdminCarLotsView from '../views/AdminCarLotsView.vue'
 import BlogView from '../views/BlogView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
@@ -73,6 +74,12 @@ const router = createRouter({
             path: '/admin/categories',
             name: 'admin-categories',
             component: CategoriesAdminView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/car-lots',
+            name: 'admin-car-lots',
+            component: AdminCarLotsView,
             meta: { requiresAuth: true, requiresAdmin: true }
         },
         {

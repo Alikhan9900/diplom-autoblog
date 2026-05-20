@@ -4,6 +4,7 @@
 
     <CarFilters
         :filters="filters"
+        :car-lots="carLots"
         @update:filters="onFilterChange"
         @reset="resetFilters"
     />
@@ -32,14 +33,16 @@
 
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
-import api from '../api/axios.js'
+import api from '../api/axios'
 import CarCard from '../components/CarCard.vue'
 import CarFilters from '../components/CarFilters.vue'
 import Pagination from '../components/Pagination.vue'
 
 const cars = ref([])
+const carLots = ref([])
 const loading = ref(true)
 const error = ref('')
+
 const pagination = ref({
   total: 0,
   page: 1,
@@ -51,6 +54,7 @@ const filters = reactive({
   search: '',
   brand: '',
   model: '',
+  carLotId: '',
   status: '',
   yearFrom: '',
   yearTo: '',
@@ -91,6 +95,15 @@ async function fetchCars() {
   }
 }
 
+async function fetchCarLots() {
+  try {
+    const response = await api.get('/car-lots')
+    carLots.value = response.data
+  } catch {
+    console.log('Не вдалося завантажити майданчики')
+  }
+}
+
 function onFilterChange({ key, value }) {
   filters[key] = value
 }
@@ -99,6 +112,7 @@ function resetFilters() {
   filters.search = ''
   filters.brand = ''
   filters.model = ''
+  filters.carLotId = ''
   filters.status = ''
   filters.yearFrom = ''
   filters.yearTo = ''
@@ -126,8 +140,9 @@ watch(filters, () => {
   }, 400)
 })
 
-onMounted(() => {
-  fetchCars()
+onMounted(async () => {
+  await fetchCarLots()
+  await fetchCars()
 })
 </script>
 

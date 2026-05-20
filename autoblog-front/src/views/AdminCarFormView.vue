@@ -36,7 +36,18 @@
           <option value="reserved">Заброньовано</option>
         </select>
 
-        <input v-model="form.location" class="input full" placeholder="Локація" />
+        <select v-model="form.carLotId" class="select full">
+          <option value="">Оберіть майданчик / філію</option>
+          <option
+              v-for="lot in carLots"
+              :key="lot.id"
+              :value="lot.id"
+          >
+            {{ lot.name }} — {{ lot.city }}
+          </option>
+        </select>
+
+        <input v-model="form.location" class="input full" placeholder="Додаткова локація / примітка" />
       </div>
 
       <div v-if="isEditMode" class="status-comment-box">
@@ -86,6 +97,7 @@ const loading = ref(false)
 const pageLoading = ref(false)
 const error = ref('')
 const successMessage = ref('')
+const carLots = ref([])
 
 const isEditMode = computed(() => !!route.params.id)
 
@@ -108,6 +120,7 @@ const form = reactive({
   status: 'available',
   statusComment: '',
   location: '',
+  carLotId: '',
   description: ''
 })
 
@@ -130,6 +143,7 @@ function fillForm(car) {
   form.status = car.status || 'available'
   form.statusComment = ''
   form.location = car.location || ''
+  form.carLotId = car.carLot?.id || ''
   form.description = car.description || ''
 }
 
@@ -148,10 +162,18 @@ function collectErrors(err, defaultMessage) {
   return err.response?.data?.message || defaultMessage
 }
 
+async function fetchCarLots() {
+  try {
+    const response = await api.get('/car-lots')
+    carLots.value = response.data
+  } catch {
+    notifyError('Не вдалося завантажити список майданчиків.')
+  }
+}
+
 async function fetchCar() {
   if (!isEditMode.value) return
 
-  pageLoading.value = true
   error.value = ''
 
   try {
@@ -159,6 +181,17 @@ async function fetchCar() {
     fillForm(response.data)
   } catch {
     error.value = 'Не вдалося завантажити авто.'
+  }
+}
+
+async function loadPage() {
+  pageLoading.value = true
+
+  try {
+    await Promise.all([
+      fetchCarLots(),
+      fetchCar()
+    ])
   } finally {
     pageLoading.value = false
   }
@@ -170,7 +203,10 @@ async function saveCar() {
   successMessage.value = ''
 
   try {
-    const payload = { ...form }
+    const payload = {
+      ...form,
+      carLotId: form.carLotId || null
+    }
 
     let response
 
@@ -195,7 +231,7 @@ async function saveCar() {
 }
 
 onMounted(() => {
-  fetchCar()
+  loadPage()
 })
 </script>
 

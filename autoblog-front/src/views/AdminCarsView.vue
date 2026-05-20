@@ -25,6 +25,10 @@
           <p class="meta-text">
             {{ car.statusLabel }} · {{ formatPrice(car.price, car.currency) }} · На майданчику {{ car.daysOnLot }} дн.
           </p>
+
+          <p class="meta-text" v-if="car.carLot">
+            Філія: {{ car.carLot.name }}, {{ car.carLot.city }}
+          </p>
         </div>
 
         <div class="actions">

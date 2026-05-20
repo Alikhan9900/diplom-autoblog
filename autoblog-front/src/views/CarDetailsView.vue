@@ -98,6 +98,45 @@
           <div><span>На майданчику</span><strong>{{ car.daysOnLot }} дн.</strong></div>
           <div><span>Статус</span><strong>{{ car.statusLabel }}</strong></div>
           <div><span>Валюта</span><strong>{{ car.currency }}</strong></div>
+          <div>
+            <span>Майданчик</span>
+            <strong>{{ car.carLot?.name || '—' }}</strong>
+          </div>
+          <div>
+            <span>Місто</span>
+            <strong>{{ car.carLot?.city || '—' }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="car.carLot">
+        <h2>Інформація про майданчик</h2>
+
+        <div class="details-grid">
+          <div>
+            <span>Назва</span>
+            <strong>{{ car.carLot.name }}</strong>
+          </div>
+
+          <div>
+            <span>Місто</span>
+            <strong>{{ car.carLot.city }}</strong>
+          </div>
+
+          <div>
+            <span>Адреса</span>
+            <strong>{{ car.carLot.address }}</strong>
+          </div>
+
+          <div>
+            <span>Телефон</span>
+            <strong>{{ car.carLot.phone || '—' }}</strong>
+          </div>
+
+          <div>
+            <span>Графік роботи</span>
+            <strong>{{ car.carLot.workingHours || '—' }}</strong>
+          </div>
         </div>
       </section>
 

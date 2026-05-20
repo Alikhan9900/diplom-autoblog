@@ -23,6 +23,21 @@
       />
 
       <select
+          :value="filters.carLotId"
+          @change="update('carLotId', $event.target.value)"
+          class="select"
+      >
+        <option value="">Усі майданчики</option>
+        <option
+            v-for="lot in carLots"
+            :key="lot.id"
+            :value="lot.id"
+        >
+          {{ lot.name }} — {{ lot.city }}
+        </option>
+      </select>
+
+      <select
           :value="filters.status"
           @change="update('status', $event.target.value)"
           class="select"
@@ -92,6 +107,10 @@ defineProps({
   filters: {
     type: Object,
     required: true
+  },
+  carLots: {
+    type: Array,
+    default: () => []
   }
 })
 

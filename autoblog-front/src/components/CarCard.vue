@@ -37,6 +37,10 @@
         На майданчику: {{ car.daysOnLot }} дн.
       </p>
 
+      <p v-if="car.carLot" class="meta-text">
+        Майданчик: {{ car.carLot.name }}, {{ car.carLot.city }}
+      </p>
+
       <router-link
           :to="{ name: 'car-details', params: { id: car.id } }"
           class="btn details-btn"

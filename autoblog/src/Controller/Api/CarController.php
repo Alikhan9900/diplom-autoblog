@@ -13,6 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use App\Repository\CarLotRepository;
 use App\Entity\CarPriceHistory;
 use App\Entity\CarStatusHistory;
+use App\Repository\FavoriteCarRepository;
 
 #[Route('/api/cars')]
 class CarController extends AbstractController
@@ -20,7 +21,8 @@ class CarController extends AbstractController
     #[Route('', name: 'api_car_index', methods: ['GET'])]
     public function index(
         Request $request,
-        CarRepository $carRepository
+        CarRepository $carRepository,
+        FavoriteCarRepository $favoriteCarRepository
     ): JsonResponse {
         $page = max(1, (int) $request->query->get('page', 1));
         $limit = max(1, min(30, (int) $request->query->get('limit', 9)));
@@ -48,7 +50,7 @@ class CarController extends AbstractController
         $items = [];
 
         foreach ($result['items'] as $car) {
-            $items[] = $this->formatCar($car);
+            $items[] = $this->formatCar($car, $favoriteCarRepository);
         }
 
         return $this->json([
@@ -64,15 +66,14 @@ class CarController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_car_show', methods: ['GET'])]
-    public function show(?Car $car): JsonResponse
-    {
+    public function show(?Car $car, FavoriteCarRepository $favoriteCarRepository): JsonResponse    {
         if (!$car) {
             return $this->json([
                 'message' => 'Автомобіль не знайдено.'
             ], 404);
         }
 
-        return $this->json($this->formatCar($car));
+        return $this->json($this->formatCar($car, $favoriteCarRepository));
     }
 
     #[Route('', name: 'api_car_create', methods: ['POST'])]
@@ -325,8 +326,14 @@ class CarController extends AbstractController
         return null;
     }
 
-    private function formatCar(Car $car): array
+    private function formatCar(Car $car, ?FavoriteCarRepository $favoriteCarRepository = null): array
     {
+        $isFavorite = false;
+        $currentUser = $this->getUser();
+
+        if ($currentUser instanceof User && $favoriteCarRepository !== null) {
+            $isFavorite = $favoriteCarRepository->findUserFavorite($currentUser, $car) !== null;
+        }
         $images = [];
 
         foreach ($car->getImages() as $image) {
@@ -361,6 +368,7 @@ class CarController extends AbstractController
             'daysOnLot' => $this->calculateDaysOnLot($car),
             'status' => $car->getStatus(),
             'statusLabel' => $this->getStatusLabel($car->getStatus()),
+            'isFavorite' => $isFavorite,
             'location' => $car->getLocation(),
             'carLot' => $car->getCarLot() ? [
                 'id' => $car->getCarLot()->getId(),

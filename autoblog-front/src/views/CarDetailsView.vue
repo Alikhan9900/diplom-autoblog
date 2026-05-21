@@ -38,6 +38,24 @@
           {{ formatPrice(car.price, car.currency) }}
         </p>
 
+        <div v-if="isAuthenticated" class="favorite-actions">
+          <button
+              v-if="!car.isFavorite"
+              class="btn"
+              @click="addToFavorites"
+          >
+            Додати в обране
+          </button>
+
+          <button
+              v-else
+              class="btn btn-danger"
+              @click="removeFromFavorites"
+          >
+            Прибрати з обраного
+          </button>
+        </div>
+
         <p class="meta-text">
           {{ car.year }} рік · {{ car.mileage || 0 }} км · {{ car.location || 'Локація не вказана' }}
         </p>
@@ -159,6 +177,7 @@ import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 import { useNotifications } from '../composables/notifications'
 
+
 const route = useRoute()
 const { isAuthenticated } = useAuth()
 const { notifySuccess, notifyError } = useNotifications()
@@ -234,6 +253,25 @@ async function createOrder() {
     notifyError(message)
   } finally {
     orderLoading.value = false
+  }
+}
+async function addToFavorites() {
+  try {
+    const response = await api.post(`/cars/${route.params.id}/favorite`)
+    car.value.isFavorite = response.data.isFavorite
+    notifySuccess(response.data.message)
+  } catch (err) {
+    notifyError(err.response?.data?.message || 'Не вдалося додати авто в обране.')
+  }
+}
+
+async function removeFromFavorites() {
+  try {
+    const response = await api.delete(`/cars/${route.params.id}/favorite`)
+    car.value.isFavorite = response.data.isFavorite
+    notifySuccess(response.data.message)
+  } catch (err) {
+    notifyError(err.response?.data?.message || 'Не вдалося прибрати авто з обраного.')
   }
 }
 
@@ -407,5 +445,11 @@ h2 {
   .car-main h1 {
     font-size: 30px;
   }
+}
+.favorite-actions {
+  margin-top: 16px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 </style>

@@ -22,6 +22,7 @@ import AdminOrderTrackingView from '../views/AdminOrderTrackingView.vue'
 import AdminAnalyticsView from '../views/AdminAnalyticsView.vue'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
 import AdminCarLotsView from '../views/AdminCarLotsView.vue'
+import FavoritesView from '../views/FavoritesView.vue'
 import BlogView from '../views/BlogView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
@@ -44,6 +45,12 @@ const router = createRouter({
             path: '/profile',
             name: 'profile',
             component: ProfileView,
+            meta: { requiresAuth: true }
+        },
+        {
+            path: '/favorites',
+            name: 'favorites',
+            component: FavoritesView,
             meta: { requiresAuth: true }
         },
         {

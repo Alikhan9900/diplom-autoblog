@@ -15,6 +15,7 @@
           <router-link to="/create-post">Створити пост</router-link>
           <router-link to="/my-posts">Мої пости</router-link>
           <router-link to="/my-orders">Мої заявки</router-link>
+          <router-link to="/favorites">Обране</router-link>
           <router-link to="/profile">Профіль</router-link>
 
           <router-link v-if="isAdmin" to="/admin">

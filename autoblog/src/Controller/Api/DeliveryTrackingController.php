@@ -14,6 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use App\Entity\Notification;
+use App\Service\NotificationService;
 
 class DeliveryTrackingController extends AbstractController
 {
@@ -54,7 +56,8 @@ class DeliveryTrackingController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DeliveryTrackingRepository $trackingRepository,
-        DeliveryStageHistoryRepository $stageHistoryRepository
+        DeliveryStageHistoryRepository $stageHistoryRepository,
+        NotificationService $notificationService
     ): JsonResponse {
         if (!$order) {
             return $this->json([
@@ -114,6 +117,13 @@ class DeliveryTrackingController extends AbstractController
             }
         }
 
+        $notificationService->createForOrder(
+            $order,
+            'Оновлено трекінг доставки',
+            'Поточний етап доставки оновлено: ' . $this->getStageLabel($tracking->getCurrentStage()) . '.',
+            Notification::TYPE_DELIVERY
+        );
+
         $entityManager->flush();
 
         return $this->json([
@@ -128,7 +138,8 @@ class DeliveryTrackingController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DeliveryTrackingRepository $trackingRepository,
-        DeliveryStageHistoryRepository $stageHistoryRepository
+        DeliveryStageHistoryRepository $stageHistoryRepository,
+        NotificationService $notificationService
     ): JsonResponse {
         if (!$order) {
             return $this->json([
@@ -204,6 +215,13 @@ class DeliveryTrackingController extends AbstractController
             }
         }
 
+        $notificationService->createForOrder(
+            $order,
+            'Нове оновлення доставки',
+            'Додано оновлення етапу доставки: ' . $this->getStageLabel($stageHistory->getStage()) . '.',
+            Notification::TYPE_DELIVERY
+        );
+        
         $entityManager->persist($stageHistory);
         $entityManager->flush();
 

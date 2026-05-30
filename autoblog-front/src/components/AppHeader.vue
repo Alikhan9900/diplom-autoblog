@@ -22,6 +22,12 @@
           <router-link to="/my-posts">Мої пости</router-link>
           <router-link to="/my-orders">Мої заявки</router-link>
           <router-link to="/favorites">Обране</router-link>
+          <router-link to="/notifications">
+            Повідомлення
+            <span v-if="unreadCount" class="notify-count">
+    {{ unreadCount }}
+  </span>
+          </router-link>
           <router-link to="/profile">Профіль</router-link>
 
           <router-link v-if="isAdmin" to="/admin">
@@ -46,10 +52,12 @@ import { useRouter } from 'vue-router'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 import { useComparison } from '../composables/comparison'
+import { useNotificationsApi } from '../composables/notificationsApi'
 
 const router = useRouter()
 const { isAuthenticated, isAdmin, clearToken, setUser } = useAuth()
 const { comparisonCount } = useComparison()
+const { unreadCount, fetchNotifications } = useNotificationsApi()
 
 async function fetchUser() {
   if (!isAuthenticated.value) {
@@ -73,6 +81,10 @@ function logout() {
 
 onMounted(async () => {
   await fetchUser()
+
+  if (isAuthenticated.value) {
+    await fetchNotifications()
+  }
 })
 </script>
 
@@ -164,6 +176,20 @@ onMounted(async () => {
   padding: 0 6px;
   border-radius: 999px;
   background: #2563eb;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+.notify-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef4444;
   color: white;
   font-size: 12px;
   font-weight: 700;

@@ -11,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use App\Service\NotificationService;
 
 class CarOrderController extends AbstractController
 {
@@ -113,6 +114,7 @@ class CarOrderController extends AbstractController
     public function updateStatus(
         ?CarOrder $order,
         Request $request,
+        NotificationService $notificationService,
         EntityManagerInterface $entityManager
     ): JsonResponse {
         if (!$order) {
@@ -162,6 +164,16 @@ class CarOrderController extends AbstractController
                 $order->getCar()?->setStatus(Car::STATUS_AVAILABLE);
             }
         }
+        $carTitle = $order->getCar()
+            ? $order->getCar()->getBrand() . ' ' . $order->getCar()->getModel() . ' ' . $order->getCar()->getYear()
+            : 'автомобіль';
+
+        $notificationService->createForOrder(
+            $order,
+            'Оновлено статус заявки',
+            'Статус вашої заявки на ' . $carTitle . ' змінено на: ' . $this->getStatusLabel($order->getStatus()) . '.',
+            \App\Entity\Notification::TYPE_ORDER
+        );
 
         $entityManager->flush();
 

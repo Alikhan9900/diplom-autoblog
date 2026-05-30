@@ -25,6 +25,7 @@ import AdminCarLotsView from '../views/AdminCarLotsView.vue'
 import FavoritesView from '../views/FavoritesView.vue'
 import ComparisonView from '../views/ComparisonView.vue'
 import BlogView from '../views/BlogView.vue'
+import NotificationsView from '../views/NotificationsView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -47,6 +48,12 @@ const router = createRouter({
             path: '/profile',
             name: 'profile',
             component: ProfileView,
+            meta: { requiresAuth: true }
+        },
+        {
+            path: '/notifications',
+            name: 'notifications',
+            component: NotificationsView,
             meta: { requiresAuth: true }
         },
         {

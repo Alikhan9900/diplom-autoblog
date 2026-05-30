@@ -23,6 +23,7 @@ import AdminAnalyticsView from '../views/AdminAnalyticsView.vue'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
 import AdminCarLotsView from '../views/AdminCarLotsView.vue'
 import FavoritesView from '../views/FavoritesView.vue'
+import ComparisonView from '../views/ComparisonView.vue'
 import BlogView from '../views/BlogView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
@@ -35,6 +36,7 @@ const router = createRouter({
 
         { path: '/cars', name: 'cars', component: CarsView },
         { path: '/cars/:id', name: 'car-details', component: CarDetailsView },
+        { path: '/comparison', name: 'comparison', component: ComparisonView },
 
         { path: '/login', name: 'login', component: LoginView },
         { path: '/register', name: 'register', component: RegisterView },

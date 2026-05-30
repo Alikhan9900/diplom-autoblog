@@ -55,6 +55,23 @@
             Прибрати з обраного
           </button>
         </div>
+        <div class="compare-actions">
+          <button
+              v-if="car && !isInComparison(car.id)"
+              class="btn compare-main-btn"
+              @click="handleAddToComparison"
+          >
+            Додати до порівняння
+          </button>
+
+          <button
+              v-else
+              class="btn btn-danger"
+              @click="handleRemoveFromComparison"
+          >
+            Прибрати з порівняння
+          </button>
+        </div>
 
         <p class="meta-text">
           {{ car.year }} рік · {{ car.mileage || 0 }} км · {{ car.location || 'Локація не вказана' }}
@@ -176,11 +193,13 @@ import { useRoute } from 'vue-router'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 import { useNotifications } from '../composables/notifications'
+import { useComparison } from '../composables/comparison'
 
 
 const route = useRoute()
 const { isAuthenticated } = useAuth()
 const { notifySuccess, notifyError } = useNotifications()
+const { isInComparison, addToComparison, removeFromComparison } = useComparison()
 
 const car = ref(null)
 const loading = ref(true)
@@ -273,6 +292,20 @@ async function removeFromFavorites() {
   } catch (err) {
     notifyError(err.response?.data?.message || 'Не вдалося прибрати авто з обраного.')
   }
+}
+function handleAddToComparison() {
+  const result = addToComparison(car.value)
+
+  if (result.success) {
+    notifySuccess(result.message)
+  } else {
+    notifyError(result.message)
+  }
+}
+
+function handleRemoveFromComparison() {
+  const result = removeFromComparison(car.value.id)
+  notifySuccess(result.message)
 }
 
 onMounted(() => {
@@ -451,5 +484,15 @@ h2 {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+.compare-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.compare-main-btn {
+  background: #111827;
 }
 </style>

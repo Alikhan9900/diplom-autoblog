@@ -41,23 +41,52 @@
         Майданчик: {{ car.carLot.name }}, {{ car.carLot.city }}
       </p>
 
-      <router-link
-          :to="{ name: 'car-details', params: { id: car.id } }"
-          class="btn details-btn"
-      >
-        Детальніше
-      </router-link>
+      <div class="card-actions">
+        <router-link
+            :to="{ name: 'car-details', params: { id: car.id } }"
+            class="btn details-btn"
+        >
+          Детальніше
+        </router-link>
+
+        <button
+            v-if="!isInComparison(car.id)"
+            class="compare-btn"
+            @click="handleAddToComparison"
+        >
+          Порівняти
+        </button>
+
+        <button
+            v-else
+            class="compare-btn remove"
+            @click="handleRemoveFromComparison"
+        >
+          Прибрати
+        </button>
+      </div>
     </div>
   </article>
 </template>
 
 <script setup>
-defineProps({
+import { useComparison } from '../composables/comparison'
+import { useNotifications } from '../composables/notifications'
+
+const props = defineProps({
   car: {
     type: Object,
     required: true
   }
 })
+
+const {
+  isInComparison,
+  addToComparison,
+  removeFromComparison
+} = useComparison()
+
+const { notifySuccess, notifyError } = useNotifications()
 
 function fullImageUrl(url) {
   return `http://127.0.0.1:8000${url}`
@@ -66,6 +95,21 @@ function fullImageUrl(url) {
 function formatPrice(price, currency) {
   if (!price) return 'Ціна не вказана'
   return `${Number(price).toLocaleString('uk-UA')} ${currency || 'USD'}`
+}
+
+function handleAddToComparison() {
+  const result = addToComparison(props.car)
+
+  if (result.success) {
+    notifySuccess(result.message)
+  } else {
+    notifyError(result.message)
+  }
+}
+
+function handleRemoveFromComparison() {
+  const result = removeFromComparison(props.car.id)
+  notifySuccess(result.message)
 }
 </script>
 
@@ -167,8 +211,26 @@ h2 {
   font-size: 13px;
 }
 
+.card-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
 .details-btn {
   display: inline-flex;
-  margin-top: 12px;
+}
+
+.compare-btn {
+  border: none;
+  background: #111827;
+  color: white;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+.compare-btn.remove {
+  background: #6b7280;
 }
 </style>

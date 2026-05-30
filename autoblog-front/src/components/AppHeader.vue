@@ -10,6 +10,12 @@
         <router-link to="/">Головна</router-link>
         <router-link to="/blog">Блог</router-link>
         <router-link to="/cars">Авто</router-link>
+        <router-link to="/comparison">
+          Порівняння
+          <span v-if="comparisonCount" class="compare-count">
+                {{ comparisonCount }}
+          </span>
+        </router-link>
 
         <template v-if="isAuthenticated">
           <router-link to="/create-post">Створити пост</router-link>
@@ -39,9 +45,11 @@ import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
+import { useComparison } from '../composables/comparison'
 
 const router = useRouter()
 const { isAuthenticated, isAdmin, clearToken, setUser } = useAuth()
+const { comparisonCount } = useComparison()
 
 async function fetchUser() {
   if (!isAuthenticated.value) {
@@ -145,5 +153,19 @@ onMounted(async () => {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+.compare-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
 }
 </style>

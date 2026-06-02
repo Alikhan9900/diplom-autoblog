@@ -42,6 +42,14 @@
         </p>
       </router-link>
 
+      <router-link to="/admin/posts" class="card admin-card">
+        <div class="icon">📰</div>
+        <h2>Керування постами</h2>
+        <p>
+          Перегляд, пошук, редагування та видалення публікацій автоблогу.
+        </p>
+      </router-link>
+
       <router-link to="/admin/categories" class="card admin-card">
         <div class="icon">🏷️</div>
         <h2>Категорії блогу</h2>

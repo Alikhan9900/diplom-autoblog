@@ -26,6 +26,7 @@ import FavoritesView from '../views/FavoritesView.vue'
 import ComparisonView from '../views/ComparisonView.vue'
 import BlogView from '../views/BlogView.vue'
 import NotificationsView from '../views/NotificationsView.vue'
+import AdminPostsView from '../views/AdminPostsView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -84,6 +85,12 @@ const router = createRouter({
             path: '/admin',
             name: 'admin-dashboard',
             component: AdminDashboardView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/posts',
+            name: 'admin-posts',
+            component: AdminPostsView,
             meta: { requiresAuth: true, requiresAdmin: true }
         },
         {

@@ -52,10 +52,12 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import api from '../api/axios'
+import { useComparison } from '../composables/comparison'
 
 const loading = ref(false)
 const error = ref('')
 const successMessage = ref('')
+const { refreshComparison } = useComparison()
 
 const form = reactive({
   name: '',

@@ -1,12 +1,21 @@
 import { computed, ref } from 'vue'
+import { useAuth } from './auth'
 
-const STORAGE_KEY = 'comparison_cars'
+const comparedCars = ref([])
 
-const comparedCars = ref(loadComparedCars())
+function getStorageKey() {
+    const { user, isAuthenticated } = useAuth()
+
+    if (isAuthenticated.value && user.value?.id) {
+        return `comparison_cars_user_${user.value.id}`
+    }
+
+    return 'comparison_cars_guest'
+}
 
 function loadComparedCars() {
     try {
-        const saved = localStorage.getItem(STORAGE_KEY)
+        const saved = localStorage.getItem(getStorageKey())
 
         if (!saved) {
             return []
@@ -19,7 +28,11 @@ function loadComparedCars() {
 }
 
 function saveComparedCars() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(comparedCars.value))
+    localStorage.setItem(getStorageKey(), JSON.stringify(comparedCars.value))
+}
+
+function refreshComparison() {
+    comparedCars.value = loadComparedCars()
 }
 
 function isInComparison(carId) {
@@ -27,6 +40,8 @@ function isInComparison(carId) {
 }
 
 function addToComparison(car) {
+    refreshComparison()
+
     if (!car || !car.id) {
         return {
             success: false,
@@ -58,6 +73,8 @@ function addToComparison(car) {
 }
 
 function removeFromComparison(carId) {
+    refreshComparison()
+
     comparedCars.value = comparedCars.value.filter((car) => car.id !== carId)
     saveComparedCars()
 
@@ -75,12 +92,15 @@ function clearComparison() {
 const comparisonCount = computed(() => comparedCars.value.length)
 
 export function useComparison() {
+    refreshComparison()
+
     return {
         comparedCars,
         comparisonCount,
         isInComparison,
         addToComparison,
         removeFromComparison,
-        clearComparison
+        clearComparison,
+        refreshComparison
     }
 }

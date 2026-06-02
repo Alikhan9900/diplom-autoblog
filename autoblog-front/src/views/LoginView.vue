@@ -43,9 +43,12 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
+import { useComparison } from '../composables/comparison'
 
 const router = useRouter()
 const { setToken, setUser } = useAuth()
+
+const { refreshComparison } = useComparison()
 
 const loading = ref(false)
 const error = ref('')
@@ -66,6 +69,7 @@ async function login() {
     })
 
     setToken(response.data.token)
+    refreshComparison()
 
     const meResponse = await api.get('/me')
     setUser(meResponse.data)

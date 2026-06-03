@@ -1,5 +1,22 @@
 <template>
   <div class="card filters-card">
+    <div class="filters-header">
+      <div>
+        <h2>Фільтри пошуку</h2>
+        <p class="meta-text">
+          Підберіть автомобіль за технічними та комерційними параметрами.
+        </p>
+      </div>
+
+      <button
+          type="button"
+          class="toggle-btn"
+          @click="isAdvancedOpen = !isAdvancedOpen"
+      >
+        {{ isAdvancedOpen ? 'Сховати детальні фільтри' : 'Детальні фільтри' }}
+      </button>
+    </div>
+
     <div class="filters-grid">
       <input
           :value="filters.search"
@@ -50,6 +67,22 @@
         <option value="reserved">Заброньовано</option>
       </select>
 
+      <select
+          :value="filters.bodyType"
+          @change="update('bodyType', $event.target.value)"
+          class="select"
+      >
+        <option value="">Усі типи кузова</option>
+        <option value="sedan">Седан</option>
+        <option value="wagon">Універсал</option>
+        <option value="SUV">SUV / Кросовер</option>
+        <option value="hatchback">Хетчбек</option>
+        <option value="liftback">Ліфтбек</option>
+        <option value="coupe">Купе</option>
+        <option value="minivan">Мінівен</option>
+        <option value="pickup">Пікап</option>
+      </select>
+
       <input
           :value="filters.yearFrom"
           @input="update('yearFrom', $event.target.value)"
@@ -96,13 +129,126 @@
       </select>
     </div>
 
-    <button @click="$emit('reset')" class="reset-btn">
-      Очистити фільтри
-    </button>
+    <div v-if="isAdvancedOpen" class="advanced-box">
+      <h3>Детальні параметри</h3>
+
+      <div class="filters-grid">
+        <select
+            :value="filters.fuelType"
+            @change="update('fuelType', $event.target.value)"
+            class="select"
+        >
+          <option value="">Усі типи палива</option>
+          <option value="petrol">Бензин</option>
+          <option value="diesel">Дизель</option>
+          <option value="hybrid">Гібрид</option>
+          <option value="electric">Електро</option>
+          <option value="gas">Газ</option>
+        </select>
+
+        <select
+            :value="filters.transmission"
+            @change="update('transmission', $event.target.value)"
+            class="select"
+        >
+          <option value="">Усі КПП</option>
+          <option value="manual">Механіка</option>
+          <option value="automatic">Автомат</option>
+          <option value="robot">Робот</option>
+          <option value="variator">Варіатор</option>
+        </select>
+
+        <select
+            :value="filters.driveType"
+            @change="update('driveType', $event.target.value)"
+            class="select"
+        >
+          <option value="">Усі приводи</option>
+          <option value="fwd">Передній</option>
+          <option value="rwd">Задній</option>
+          <option value="awd">Повний</option>
+        </select>
+
+        <input
+            :value="filters.color"
+            @input="update('color', $event.target.value)"
+            class="input"
+            placeholder="Колір"
+        />
+
+        <input
+            :value="filters.mileageFrom"
+            @input="update('mileageFrom', $event.target.value)"
+            class="input"
+            placeholder="Пробіг від"
+            type="number"
+        />
+
+        <input
+            :value="filters.mileageTo"
+            @input="update('mileageTo', $event.target.value)"
+            class="input"
+            placeholder="Пробіг до"
+            type="number"
+        />
+
+        <input
+            :value="filters.engineVolumeFrom"
+            @input="update('engineVolumeFrom', $event.target.value)"
+            class="input"
+            placeholder="Обʼєм від"
+            type="number"
+            step="0.1"
+        />
+
+        <input
+            :value="filters.engineVolumeTo"
+            @input="update('engineVolumeTo', $event.target.value)"
+            class="input"
+            placeholder="Обʼєм до"
+            type="number"
+            step="0.1"
+        />
+
+        <input
+            :value="filters.powerHpFrom"
+            @input="update('powerHpFrom', $event.target.value)"
+            class="input"
+            placeholder="Потужність від"
+            type="number"
+        />
+
+        <input
+            :value="filters.powerHpTo"
+            @input="update('powerHpTo', $event.target.value)"
+            class="input"
+            placeholder="Потужність до"
+            type="number"
+        />
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button @click="$emit('reset')" class="reset-btn">
+        Очистити фільтри
+      </button>
+
+      <button
+          v-if="isAuthenticated"
+          type="button"
+          class="save-btn"
+          @click="$emit('save-search')"
+      >
+        Зберегти пошук
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useAuth } from '../composables/auth'
+
 defineProps({
   filters: {
     type: Object,
@@ -114,7 +260,11 @@ defineProps({
   }
 })
 
-const emit = defineEmits(['update:filters', 'reset'])
+const emit = defineEmits(['update:filters', 'reset', 'save-search'])
+
+const { isAuthenticated } = useAuth()
+
+const isAdvancedOpen = ref(false)
 
 function update(key, value) {
   emit('update:filters', { key, value })
@@ -127,18 +277,62 @@ function update(key, value) {
   margin-bottom: 22px;
 }
 
+.filters-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.filters-header h2 {
+  margin: 0 0 6px;
+}
+
 .filters-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
-.reset-btn {
+.advanced-box {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+}
+
+.advanced-box h3 {
+  margin: 0 0 14px;
+}
+
+.filter-actions {
   margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.reset-btn,
+.save-btn,
+.toggle-btn {
   border: none;
-  background: #6b7280;
   color: white;
   padding: 10px 14px;
   border-radius: 10px;
+  cursor: pointer;
+}
+
+.reset-btn {
+  background: #6b7280;
+}
+
+.save-btn {
+  background: #2563eb;
+}
+
+.toggle-btn {
+  background: #111827;
 }
 </style>

@@ -26,6 +26,14 @@ class CarRepository extends ServiceEntityRepository
         ?float $priceFrom = null,
         ?float $priceTo = null,
         ?int $carLotId = null,
+        ?string $driveType = null,
+        ?string $color = null,
+        ?int $mileageFrom = null,
+        ?int $mileageTo = null,
+        ?float $engineVolumeFrom = null,
+        ?float $engineVolumeTo = null,
+        ?int $powerHpFrom = null,
+        ?int $powerHpTo = null,
         string $sort = 'newest',
         int $page = 1,
         int $limit = 9
@@ -90,6 +98,46 @@ class CarRepository extends ServiceEntityRepository
         if ($carLotId !== null) {
             $qb->andWhere('c.carLot = :carLotId')
                 ->setParameter('carLotId', $carLotId);
+        }
+
+        if ($driveType !== null && trim($driveType) !== '') {
+            $qb->andWhere('LOWER(c.driveType) = :driveType')
+                ->setParameter('driveType', mb_strtolower(trim($driveType)));
+        }
+
+        if ($color !== null && trim($color) !== '') {
+            $qb->andWhere('LOWER(c.color) LIKE :color')
+                ->setParameter('color', '%' . mb_strtolower(trim($color)) . '%');
+        }
+
+        if ($mileageFrom !== null) {
+            $qb->andWhere('c.mileage >= :mileageFrom')
+                ->setParameter('mileageFrom', $mileageFrom);
+        }
+
+        if ($mileageTo !== null) {
+            $qb->andWhere('c.mileage <= :mileageTo')
+                ->setParameter('mileageTo', $mileageTo);
+        }
+
+        if ($engineVolumeFrom !== null) {
+            $qb->andWhere('c.engineVolume >= :engineVolumeFrom')
+                ->setParameter('engineVolumeFrom', $engineVolumeFrom);
+        }
+
+        if ($engineVolumeTo !== null) {
+            $qb->andWhere('c.engineVolume <= :engineVolumeTo')
+                ->setParameter('engineVolumeTo', $engineVolumeTo);
+        }
+
+        if ($powerHpFrom !== null) {
+            $qb->andWhere('c.powerHp >= :powerHpFrom')
+                ->setParameter('powerHpFrom', $powerHpFrom);
+        }
+
+        if ($powerHpTo !== null) {
+            $qb->andWhere('c.powerHp <= :powerHpTo')
+                ->setParameter('powerHpTo', $powerHpTo);
         }
 
         switch ($sort) {
@@ -178,6 +226,46 @@ class CarRepository extends ServiceEntityRepository
         if ($priceTo !== null) {
             $countQb->andWhere('c.price <= :priceTo')
                 ->setParameter('priceTo', $priceTo);
+        }
+
+        if ($driveType !== null && trim($driveType) !== '') {
+            $countQb->andWhere('LOWER(c.driveType) = :driveType')
+                ->setParameter('driveType', mb_strtolower(trim($driveType)));
+        }
+
+        if ($color !== null && trim($color) !== '') {
+            $countQb->andWhere('LOWER(c.color) LIKE :color')
+                ->setParameter('color', '%' . mb_strtolower(trim($color)) . '%');
+        }
+
+        if ($mileageFrom !== null) {
+            $countQb->andWhere('c.mileage >= :mileageFrom')
+                ->setParameter('mileageFrom', $mileageFrom);
+        }
+
+        if ($mileageTo !== null) {
+            $countQb->andWhere('c.mileage <= :mileageTo')
+                ->setParameter('mileageTo', $mileageTo);
+        }
+
+        if ($engineVolumeFrom !== null) {
+            $countQb->andWhere('c.engineVolume >= :engineVolumeFrom')
+                ->setParameter('engineVolumeFrom', $engineVolumeFrom);
+        }
+
+        if ($engineVolumeTo !== null) {
+            $countQb->andWhere('c.engineVolume <= :engineVolumeTo')
+                ->setParameter('engineVolumeTo', $engineVolumeTo);
+        }
+
+        if ($powerHpFrom !== null) {
+            $countQb->andWhere('c.powerHp >= :powerHpFrom')
+                ->setParameter('powerHpFrom', $powerHpFrom);
+        }
+
+        if ($powerHpTo !== null) {
+            $countQb->andWhere('c.powerHp <= :powerHpTo')
+                ->setParameter('powerHpTo', $powerHpTo);
         }
 
         $total = (int) $countQb->getQuery()->getSingleScalarResult();

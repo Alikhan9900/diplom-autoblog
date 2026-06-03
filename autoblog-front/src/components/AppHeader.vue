@@ -52,6 +52,10 @@
                 Обране
               </router-link>
 
+              <router-link to="/saved-searches">
+                Збережені пошуки
+              </router-link>
+
               <router-link to="/notifications">
                 Повідомлення
                 <span v-if="unreadCount" class="dropdown-count">

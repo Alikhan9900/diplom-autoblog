@@ -27,6 +27,7 @@ import ComparisonView from '../views/ComparisonView.vue'
 import BlogView from '../views/BlogView.vue'
 import NotificationsView from '../views/NotificationsView.vue'
 import AdminPostsView from '../views/AdminPostsView.vue'
+import SavedSearchesView from '../views/SavedSearchesView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -55,6 +56,12 @@ const router = createRouter({
             path: '/notifications',
             name: 'notifications',
             component: NotificationsView,
+            meta: { requiresAuth: true }
+        },
+        {
+            path: '/saved-searches',
+            name: 'saved-searches',
+            component: SavedSearchesView,
             meta: { requiresAuth: true }
         },
         {

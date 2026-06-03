@@ -14,6 +14,7 @@ use App\Repository\CarLotRepository;
 use App\Entity\CarPriceHistory;
 use App\Entity\CarStatusHistory;
 use App\Repository\FavoriteCarRepository;
+use App\Service\SavedCarSearchNotificationService;
 
 #[Route('/api/cars')]
 class CarController extends AbstractController
@@ -35,12 +36,40 @@ class CarController extends AbstractController
             $request->query->get('fuelType'),
             $request->query->get('transmission'),
             $request->query->get('bodyType'),
-            $request->query->get('yearFrom') !== null ? (int) $request->query->get('yearFrom') : null,
-            $request->query->get('yearTo') !== null ? (int) $request->query->get('yearTo') : null,
-            $request->query->get('priceFrom') !== null ? (float) $request->query->get('priceFrom') : null,
-            $request->query->get('priceTo') !== null ? (float) $request->query->get('priceTo') : null,
+            $request->query->get('yearFrom') !== null && $request->query->get('yearFrom') !== ''
+                ? (int) $request->query->get('yearFrom')
+                : null,
+            $request->query->get('yearTo') !== null && $request->query->get('yearTo') !== ''
+                ? (int) $request->query->get('yearTo')
+                : null,
+            $request->query->get('priceFrom') !== null && $request->query->get('priceFrom') !== ''
+                ? (float) $request->query->get('priceFrom')
+                : null,
+            $request->query->get('priceTo') !== null && $request->query->get('priceTo') !== ''
+                ? (float) $request->query->get('priceTo')
+                : null,
             $request->query->get('carLotId') !== null && $request->query->get('carLotId') !== ''
                 ? (int) $request->query->get('carLotId')
+                : null,
+            $request->query->get('driveType'),
+            $request->query->get('color'),
+            $request->query->get('mileageFrom') !== null && $request->query->get('mileageFrom') !== ''
+                ? (int) $request->query->get('mileageFrom')
+                : null,
+            $request->query->get('mileageTo') !== null && $request->query->get('mileageTo') !== ''
+                ? (int) $request->query->get('mileageTo')
+                : null,
+            $request->query->get('engineVolumeFrom') !== null && $request->query->get('engineVolumeFrom') !== ''
+                ? (float) $request->query->get('engineVolumeFrom')
+                : null,
+            $request->query->get('engineVolumeTo') !== null && $request->query->get('engineVolumeTo') !== ''
+                ? (float) $request->query->get('engineVolumeTo')
+                : null,
+            $request->query->get('powerHpFrom') !== null && $request->query->get('powerHpFrom') !== ''
+                ? (int) $request->query->get('powerHpFrom')
+                : null,
+            $request->query->get('powerHpTo') !== null && $request->query->get('powerHpTo') !== ''
+                ? (int) $request->query->get('powerHpTo')
                 : null,
             $request->query->get('sort', 'newest'),
             $page,
@@ -80,7 +109,8 @@ class CarController extends AbstractController
     public function create(
         Request $request,
         EntityManagerInterface $entityManager,
-        CarLotRepository $carLotRepository
+        CarLotRepository $carLotRepository,
+        SavedCarSearchNotificationService $savedCarSearchNotificationService
     ): JsonResponse {
         $adminCheck = $this->checkAdminAccess();
 
@@ -110,6 +140,8 @@ class CarController extends AbstractController
 
         $entityManager->persist($car);
         $entityManager->flush();
+
+        $savedCarSearchNotificationService->notifyUsersAboutNewCar($car);
 
         return $this->json([
             'message' => 'Автомобіль успішно додано.',

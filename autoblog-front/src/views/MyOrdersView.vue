@@ -4,9 +4,14 @@
 
     <div v-if="loading" class="message">Завантаження...</div>
     <div v-else-if="error" class="message message-error">{{ error }}</div>
-    <div v-else-if="orders.length === 0" class="message">
-      У тебе поки немає заявок на авто.
-    </div>
+    <EmptyState
+        v-else-if="orders.length === 0"
+        icon="📋"
+        title="У вас ще немає заявок"
+        description="Перейдіть до каталогу, відкрийте автомобіль, який вас зацікавив, і залиште заявку для зв’язку з менеджером."
+        to="/cars"
+        button-text="Перейти до каталогу"
+    />
 
     <div v-else class="orders-list">
       <article
@@ -15,9 +20,10 @@
           class="card order-card"
       >
         <div>
-          <span class="status-badge" :class="`status-${order.status}`">
-            {{ order.statusLabel }}
-          </span>
+          <StatusBadge
+              :status="order.status"
+              :label="order.statusLabel"
+          />
 
           <h2>
             {{ order.car?.brand }} {{ order.car?.model }} {{ order.car?.year }}
@@ -61,6 +67,8 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import api from '../api/axios'
+import StatusBadge from '../components/StatusBadge.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const orders = ref([])
 const loading = ref(true)
@@ -121,39 +129,6 @@ onMounted(() => {
 
 .comment {
   line-height: 1.6;
-}
-
-.status-badge {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 7px 11px;
-  font-weight: 700;
-  background: #e5e7eb;
-}
-
-.status-new {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.status-processing {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.status-approved {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.status-cancelled {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.status-completed {
-  background: #ede9fe;
-  color: #5b21b6;
 }
 
 @media (max-width: 768px) {

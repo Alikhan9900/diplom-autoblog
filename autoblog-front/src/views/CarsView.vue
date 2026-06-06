@@ -55,9 +55,14 @@
 
     <div v-if="loading" class="message">Завантаження...</div>
     <div v-else-if="error" class="message message-error">{{ error }}</div>
-    <div v-else-if="cars.length === 0" class="message">
-      Автомобілі за цими параметрами не знайдено.
-    </div>
+    <EmptyState
+        v-else-if="cars.length === 0"
+        icon="🚘"
+        title="Автомобілі не знайдено"
+        description="Спробуйте змінити параметри пошуку або очистити фільтри."
+        button-text="Очистити фільтри"
+        @action="resetFilters"
+    />
 
     <div v-else class="cars-grid">
       <CarCard
@@ -83,6 +88,7 @@ import CarCard from '../components/CarCard.vue'
 import CarFilters from '../components/CarFilters.vue'
 import Pagination from '../components/Pagination.vue'
 import { useNotifications } from '../composables/notifications'
+import EmptyState from '../components/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()

@@ -97,8 +97,14 @@
               :key="item.id"
               class="history-item"
           >
-            <strong>{{ item.stageLabel }} — {{ item.statusLabel }}</strong>
+            <div class="stage-history-head">
+              <strong>{{ item.stageLabel }}</strong>
 
+              <StatusBadge
+                  :status="item.status"
+                  :label="item.statusLabel"
+              />
+            </div>
             <p v-if="item.description" class="description">
               {{ item.description }}
             </p>
@@ -126,6 +132,7 @@ import { useRoute } from 'vue-router'
 import api from '../api/axios'
 import DeliveryTimeline from '../components/DeliveryTimeline.vue'
 import { useNotifications } from '../composables/notifications'
+import StatusBadge from '../components/StatusBadge.vue'
 
 const route = useRoute()
 const { notifySuccess, notifyError } = useNotifications()
@@ -247,5 +254,13 @@ onMounted(() => {
 
 .back-btn {
   width: fit-content;
+}
+
+.stage-history-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 </style>

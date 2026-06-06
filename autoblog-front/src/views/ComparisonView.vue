@@ -17,19 +17,14 @@
       </button>
     </div>
 
-    <div v-if="comparedCars.length === 0" class="empty-state card">
-      <div class="empty-icon">🚗</div>
-
-      <h2>Порівняння поки порожнє</h2>
-
-      <p>
-        Перейдіть до каталогу авто та натисніть “Порівняти” біля потрібних автомобілів.
-      </p>
-
-      <router-link to="/cars" class="btn">
-        Перейти до каталогу
-      </router-link>
-    </div>
+    <EmptyState
+        v-if="comparedCars.length === 0"
+        icon="🚗"
+        title="Порівняння поки порожнє"
+        description="Перейдіть до каталогу авто та натисніть “Порівняти” біля потрібних автомобілів. Можна порівнювати до трьох авто."
+        to="/cars"
+        button-text="Перейти до каталогу"
+    />
 
     <div v-else class="comparison-wrap card">
       <div class="comparison-table">
@@ -84,7 +79,7 @@
       </div>
     </div>
 
-    <div v-if="comparedCars.length < 3" class="add-more">
+    <div v-if="comparedCars.length < 3 && comparedCars.length >= 1" class="add-more">
       <router-link to="/cars" class="btn">
         Додати ще авто
       </router-link>
@@ -95,6 +90,7 @@
 <script setup>
 import { useComparison } from '../composables/comparison'
 import { useNotifications } from '../composables/notifications'
+import EmptyState from '../components/EmptyState.vue'
 
 const {
   comparedCars,
@@ -204,26 +200,6 @@ function clearAll() {
 .page-description {
   margin-top: -10px;
   line-height: 1.6;
-}
-
-.empty-state {
-  padding: 36px 24px;
-  text-align: center;
-}
-
-.empty-icon {
-  font-size: 64px;
-  margin-bottom: 12px;
-}
-
-.empty-state h2 {
-  margin: 0 0 10px;
-}
-
-.empty-state p {
-  color: #6b7280;
-  line-height: 1.6;
-  margin-bottom: 20px;
 }
 
 .comparison-wrap {

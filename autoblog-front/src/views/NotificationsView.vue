@@ -23,9 +23,12 @@
       {{ error }}
     </div>
 
-    <div v-else-if="notifications.length === 0" class="message">
-      Повідомлень поки немає.
-    </div>
+    <EmptyState
+        v-else-if="notifications.length === 0"
+        icon="🔔"
+        title="Повідомлень поки немає"
+        description="Тут з’являтимуться оновлення щодо ваших заявок, статусів автомобілів і доставки."
+    />
 
     <div v-else class="notifications-list">
       <article
@@ -88,6 +91,7 @@
 import { onMounted, ref } from 'vue'
 import { useNotificationsApi } from '../composables/notificationsApi'
 import { useNotifications } from '../composables/notifications'
+import EmptyState from '../components/EmptyState.vue'
 
 const {
   notifications,

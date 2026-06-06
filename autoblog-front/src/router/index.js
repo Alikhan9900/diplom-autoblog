@@ -28,6 +28,7 @@ import BlogView from '../views/BlogView.vue'
 import NotificationsView from '../views/NotificationsView.vue'
 import AdminPostsView from '../views/AdminPostsView.vue'
 import SavedSearchesView from '../views/SavedSearchesView.vue'
+import AdminCommentsView from '../views/AdminCommentsView.vue'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 
@@ -98,6 +99,12 @@ const router = createRouter({
             path: '/admin/posts',
             name: 'admin-posts',
             component: AdminPostsView,
+            meta: { requiresAuth: true, requiresAdmin: true }
+        },
+        {
+            path: '/admin/comments',
+            name: 'admin-comments',
+            component: AdminCommentsView,
             meta: { requiresAuth: true, requiresAdmin: true }
         },
         {

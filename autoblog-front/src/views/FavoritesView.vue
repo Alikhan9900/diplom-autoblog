@@ -12,9 +12,14 @@
       {{ error }}
     </div>
 
-    <div v-else-if="favorites.length === 0" class="message">
-      У вас поки немає обраних автомобілів.
-    </div>
+    <EmptyState
+        v-else-if="favorites.length === 0"
+        icon="⭐"
+        title="У вас ще немає обраних авто"
+        description="Перейдіть до каталогу автомобілів і додайте цікаві варіанти в обране, щоб швидко повернутися до них пізніше."
+        to="/cars"
+        button-text="Перейти до каталогу"
+    />
 
     <div v-else class="favorites-grid">
       <div
@@ -44,6 +49,7 @@ import { onMounted, ref } from 'vue'
 import api from '../api/axios'
 import CarCard from '../components/CarCard.vue'
 import { useNotifications } from '../composables/notifications'
+import EmptyState from '../components/EmptyState.vue'
 
 const { notifySuccess, notifyError } = useNotifications()
 

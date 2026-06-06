@@ -15,9 +15,10 @@
 
     <div class="car-body">
       <div class="car-top">
-        <span class="status-badge" :class="`status-${car.status}`">
-          {{ car.statusLabel }}
-        </span>
+        <StatusBadge
+            :status="car.status"
+            :label="car.statusLabel"
+        />
         <span class="price">{{ formatPrice(car.price, car.currency) }}</span>
       </div>
 
@@ -72,6 +73,7 @@
 <script setup>
 import { useComparison } from '../composables/comparison'
 import { useNotifications } from '../composables/notifications'
+import StatusBadge from './StatusBadge.vue'
 
 const props = defineProps({
   car: {
@@ -151,40 +153,6 @@ function handleRemoveFromComparison() {
   gap: 12px;
   align-items: center;
   margin-bottom: 12px;
-}
-
-.status-badge {
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 13px;
-  font-weight: 700;
-  background: #e5e7eb;
-  color: #374151;
-}
-
-.status-available {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.status-under_order {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.status-sold {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.status-in_transit {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.status-reserved {
-  background: #ede9fe;
-  color: #5b21b6;
 }
 
 .price {

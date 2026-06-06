@@ -40,9 +40,14 @@
       {{ error }}
     </div>
 
-    <div v-else-if="posts.length === 0" class="message">
-      Пости за цими параметрами не знайдено.
-    </div>
+    <EmptyState
+        v-else-if="posts.length === 0"
+        icon="📝"
+        title="Пости не знайдено"
+        description="Спробуйте змінити пошуковий запит, очистити фільтри або обрати іншу категорію."
+        button-text="Очистити фільтри"
+        @action="resetBlogFilters"
+    />
 
     <div v-else class="posts-grid">
       <PostCard
@@ -68,6 +73,7 @@ import CategoryFilter from '../components/CategoryFilter.vue'
 import PostFilters from '../components/PostFilters.vue'
 import Pagination from '../components/Pagination.vue'
 import { useAuth } from '../composables/auth'
+import EmptyState from '../components/EmptyState.vue'
 
 const { isAuthenticated } = useAuth()
 
@@ -119,6 +125,14 @@ async function fetchPosts() {
   } finally {
     loading.value = false
   }
+}
+
+function resetBlogFilters() {
+  search.value = ''
+  selectedCategory.value = ''
+  sort.value = 'newest'
+  pagination.value.page = 1
+  fetchPosts()
 }
 
 async function fetchCategories() {

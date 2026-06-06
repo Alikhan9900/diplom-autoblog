@@ -50,6 +50,14 @@
         </p>
       </router-link>
 
+      <router-link to="/admin/comments" class="card admin-card">
+        <div class="icon">💬</div>
+        <h2>Коментарі блогу</h2>
+        <p>
+          Перегляд, пошук і видалення коментарів користувачів під публікаціями блогу.
+        </p>
+      </router-link>
+
       <router-link to="/admin/categories" class="card admin-card">
         <div class="icon">🏷️</div>
         <h2>Категорії блогу</h2>

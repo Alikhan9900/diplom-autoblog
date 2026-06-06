@@ -28,9 +28,10 @@
       </div>
 
       <div class="car-main">
-        <span class="status-badge" :class="`status-${car.status}`">
-          {{ car.statusLabel }}
-        </span>
+        <StatusBadge
+            :status="car.status"
+            :label="car.statusLabel"
+        />
 
         <h1>{{ car.brand }} {{ car.model }}</h1>
 
@@ -287,7 +288,7 @@ import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 import { useNotifications } from '../composables/notifications'
 import { useComparison } from '../composables/comparison'
-
+import StatusBadge from '../components/StatusBadge.vue'
 
 
 const route = useRoute()
@@ -544,47 +545,6 @@ onMounted(() => {
   font-size: 28px;
   font-weight: 800;
   margin: 0 0 12px;
-}
-
-.status-badge {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 8px 12px;
-  font-weight: 700;
-  background: #e5e7eb;
-}
-
-.status-available {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.status-under_order {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.status-sold {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.status-in_transit {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.status-reserved {
-  background: #ede9fe;
-  color: #5b21b6;
-}
-
-.order-box {
-  margin-top: 24px;
-  padding: 16px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
 }
 
 .order-box h2 {

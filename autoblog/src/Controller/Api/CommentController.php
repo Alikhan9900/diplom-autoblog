@@ -81,6 +81,43 @@ class CommentController extends AbstractController
         ], 201);
     }
 
+    #[Route('/api/admin/comments', name: 'api_admin_comments_index', methods: ['GET'])]
+    public function adminIndex(
+        Request $request,
+        CommentRepository $commentRepository
+    ): JsonResponse {
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            return $this->json([
+                'message' => 'Користувач не авторизований.'
+            ], 401);
+        }
+
+        if (!in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+            return $this->json([
+                'message' => 'Доступ дозволений тільки адміністратору.'
+            ], 403);
+        }
+
+        $page = max(1, (int) $request->query->get('page', 1));
+        $limit = max(1, min(50, (int) $request->query->get('limit', 10)));
+        $search = $request->query->get('search');
+
+        $result = $commentRepository->findForAdmin($search, $page, $limit);
+
+        $data = [];
+
+        foreach ($result['items'] as $comment) {
+            $data[] = $this->formatComment($comment);
+        }
+
+        return $this->json([
+            'items' => $data,
+            'pagination' => $result['pagination'],
+        ]);
+    }
+
     #[Route('/api/comments/{id}', name: 'api_comment_delete', methods: ['DELETE'])]
     public function delete(
         ?Comment $comment,

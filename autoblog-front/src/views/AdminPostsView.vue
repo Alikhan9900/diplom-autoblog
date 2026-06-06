@@ -50,9 +50,14 @@
       {{ error }}
     </div>
 
-    <div v-else-if="posts.length === 0" class="message">
-      Пости не знайдено.
-    </div>
+    <EmptyState
+        v-else-if="posts.length === 0"
+        icon="📰"
+        title="Пости не знайдено"
+        description="Спробуйте змінити пошук, обрати іншу категорію або створити новий пост."
+        to="/create-post"
+        button-text="Створити пост"
+    />
 
     <div v-else class="posts-admin-list">
       <article
@@ -115,6 +120,7 @@ import { onMounted, ref, watch } from 'vue'
 import api from '../api/axios'
 import Pagination from '../components/Pagination.vue'
 import { useNotifications } from '../composables/notifications'
+import EmptyState from '../components/EmptyState.vue'
 
 const { notifySuccess, notifyError } = useNotifications()
 

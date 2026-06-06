@@ -122,11 +122,19 @@
               class="history-item"
           >
             <div>
-              <strong>
-                {{ statusLabel(item.oldStatus) }}
-                →
-                {{ statusLabel(item.newStatus) }}
-              </strong>
+              <div class="status-change-row">
+                <StatusBadge
+                    :status="item.oldStatus"
+                    :label="statusLabel(item.oldStatus)"
+                />
+
+                <span>→</span>
+
+                <StatusBadge
+                    :status="item.newStatus"
+                    :label="statusLabel(item.newStatus)"
+                />
+              </div>
 
               <p v-if="item.comment" class="comment">
                 {{ item.comment }}
@@ -197,6 +205,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api/axios'
 import { useNotifications } from '../composables/notifications'
+import StatusBadge from '../components/StatusBadge.vue'
 
 const route = useRoute()
 const { notifySuccess, notifyError } = useNotifications()
@@ -384,5 +393,13 @@ onMounted(() => {
   .form-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.status-change-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
 }
 </style>

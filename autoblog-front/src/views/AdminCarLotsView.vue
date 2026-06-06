@@ -74,9 +74,12 @@
 
       <div v-if="loading" class="message">Завантаження...</div>
 
-      <div v-else-if="lots.length === 0" class="message">
-        Майданчики поки не додані.
-      </div>
+      <EmptyState
+          v-else-if="lots.length === 0"
+          icon="🏢"
+          title="Майданчики ще не додані"
+          description="Створіть перший автомобільний майданчик або філію, щоб прив’язувати до нього автомобілі."
+      />
 
       <div v-else class="lots-list">
         <article
@@ -123,6 +126,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import api from '../api/axios'
 import { useNotifications } from '../composables/notifications'
+import EmptyState from '../components/EmptyState.vue'
 
 const { notifySuccess, notifyError } = useNotifications()
 

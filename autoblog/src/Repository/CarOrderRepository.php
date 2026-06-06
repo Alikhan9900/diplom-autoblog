@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Car;
 use App\Entity\CarOrder;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -24,6 +25,14 @@ class CarOrderRepository extends ServiceEntityRepository
             ->orderBy('o.createdAt', 'DESC')
             ->getQuery()
             ->getResult();
+    }
+
+    public function findUserOrderForCar(User $user, Car $car): ?CarOrder
+    {
+        return $this->findOneBy([
+            'user' => $user,
+            'car' => $car,
+        ]);
     }
 
     public function findAllForAdmin(?string $status = null): array

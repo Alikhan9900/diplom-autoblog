@@ -16,6 +16,7 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 class CarImageController extends AbstractController
 {
     #[Route('/api/cars/{id}/images', name: 'api_car_images_upload', methods: ['POST'])]
+    #[Route('/api/cars/{id}/images', name: 'api_car_images_upload', methods: ['POST'])]
     public function upload(
         Car $car,
         Request $request,
@@ -48,6 +49,14 @@ class CarImageController extends AbstractController
 
         $uploadedImages = [];
 
+        /**
+         * Важливо:
+         * якщо в авто ще немає фото, тільки перше завантажене фото стане головним.
+         * Інші фото з цієї ж пачки будуть звичайними.
+         */
+        $shouldSetFirstUploadedAsMain = $car->getImages()->count() === 0;
+        $mainImageAlreadyAssigned = false;
+
         foreach ($files as $file) {
             if (!$file instanceof UploadedFile) {
                 continue;
@@ -69,8 +78,11 @@ class CarImageController extends AbstractController
             $image->setFilename($filename);
             $image->setCar($car);
 
-            if ($car->getImages()->count() === 0) {
+            if ($shouldSetFirstUploadedAsMain && !$mainImageAlreadyAssigned) {
                 $image->setIsMain(true);
+                $mainImageAlreadyAssigned = true;
+            } else {
+                $image->setIsMain(false);
             }
 
             $entityManager->persist($image);

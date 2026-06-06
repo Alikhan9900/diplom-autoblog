@@ -15,6 +15,7 @@ use App\Entity\CarPriceHistory;
 use App\Entity\CarStatusHistory;
 use App\Repository\FavoriteCarRepository;
 use App\Service\SavedCarSearchNotificationService;
+use App\Repository\CarOrderRepository;
 
 #[Route('/api/cars')]
 class CarController extends AbstractController
@@ -95,14 +96,18 @@ class CarController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_car_show', methods: ['GET'])]
-    public function show(?Car $car, FavoriteCarRepository $favoriteCarRepository): JsonResponse    {
+    public function show(
+        ?Car $car,
+        FavoriteCarRepository $favoriteCarRepository,
+        CarOrderRepository $orderRepository
+    ): JsonResponse   {
         if (!$car) {
             return $this->json([
                 'message' => 'Автомобіль не знайдено.'
             ], 404);
         }
 
-        return $this->json($this->formatCar($car, $favoriteCarRepository));
+        return $this->json($this->formatCar($car, $favoriteCarRepository, $orderRepository));
     }
 
     #[Route('', name: 'api_car_create', methods: ['POST'])]
@@ -358,13 +363,27 @@ class CarController extends AbstractController
         return null;
     }
 
-    private function formatCar(Car $car, ?FavoriteCarRepository $favoriteCarRepository = null): array
-    {
+    private function formatCar(
+        Car $car,
+        ?FavoriteCarRepository $favoriteCarRepository = null,
+        ?CarOrderRepository $orderRepository = null
+    ): array   {
         $isFavorite = false;
         $currentUser = $this->getUser();
 
         if ($currentUser instanceof User && $favoriteCarRepository !== null) {
             $isFavorite = $favoriteCarRepository->findUserFavorite($currentUser, $car) !== null;
+        }
+        $hasUserOrder = false;
+        $userOrderId = null;
+
+        if ($currentUser instanceof User && $orderRepository !== null) {
+            $existingOrder = $orderRepository->findUserOrderForCar($currentUser, $car);
+
+            if ($existingOrder) {
+                $hasUserOrder = true;
+                $userOrderId = $existingOrder->getId();
+            }
         }
         $images = [];
 
@@ -401,6 +420,9 @@ class CarController extends AbstractController
             'status' => $car->getStatus(),
             'statusLabel' => $this->getStatusLabel($car->getStatus()),
             'isFavorite' => $isFavorite,
+            'hasUserOrder' => $hasUserOrder,
+            'userOrderId' => $userOrderId,
+            'canCreateOrder' => $car->getStatus() !== Car::STATUS_SOLD && !$hasUserOrder,
             'location' => $car->getLocation(),
             'carLot' => $car->getCarLot() ? [
                 'id' => $car->getCarLot()->getId(),

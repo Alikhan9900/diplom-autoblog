@@ -76,36 +76,6 @@
         <p class="meta-text">
           {{ car.year }} рік · {{ car.mileage || 0 }} км · {{ car.location || 'Локація не вказана' }}
         </p>
-
-        <div v-if="isAuthenticated" class="order-box">
-          <h2>Залишити заявку</h2>
-
-          <form class="form" @submit.prevent="createOrder">
-            <input
-                v-model="orderForm.customerPhone"
-                class="input"
-                placeholder="Ваш номер телефону *"
-            />
-
-            <textarea
-                v-model="orderForm.customerComment"
-                class="textarea"
-                placeholder="Коментар до заявки"
-            ></textarea>
-
-            <button type="submit" class="btn" :disabled="orderLoading">
-              {{ orderLoading ? 'Надсилання...' : 'Залишити заявку' }}
-            </button>
-          </form>
-
-          <div v-if="orderError" class="message message-error">
-            {{ orderError }}
-          </div>
-        </div>
-
-        <div v-else class="message">
-          Щоб залишити заявку на авто, увійдіть у свій акаунт.
-        </div>
       </div>
     </div>
 
@@ -180,9 +150,132 @@
         <p class="description">{{ car.description }}</p>
       </section>
 
+      <section class="order-cta">
+        <div>
+          <h2>Зацікавив цей автомобіль?</h2>
+
+          <p v-if="car.status === 'sold'">
+            Цей автомобіль уже продано. Ви можете переглянути інші доступні авто в каталозі.
+          </p>
+
+          <p v-else-if="car.hasUserOrder">
+            Ви вже залишили заявку на цей автомобіль. Перейдіть до розділу заявок,
+            щоб переглянути її статус.
+          </p>
+
+          <p v-else>
+            Залиште заявку, і менеджер автомобільного майданчика зв’яжеться з вами
+            для уточнення деталей, огляду авто або оформлення замовлення.
+          </p>
+        </div>
+
+        <router-link
+            v-if="car.status === 'sold'"
+            to="/cars"
+            class="btn order-main-btn"
+        >
+          Перейти до каталогу
+        </router-link>
+
+        <router-link
+            v-else-if="car.hasUserOrder"
+            to="/my-orders"
+            class="btn order-main-btn"
+        >
+          Перейти до моїх заявок
+        </router-link>
+
+        <button
+            v-else-if="isAuthenticated"
+            class="btn order-main-btn"
+            @click="openOrderModal"
+        >
+          Залишити заявку
+        </button>
+
+        <router-link
+            v-else
+            to="/login"
+            class="btn order-main-btn"
+        >
+          Увійти, щоб залишити заявку
+        </router-link>
+      </section>
+
       <router-link to="/cars" class="btn back-btn">
         Назад до каталогу
       </router-link>
+    </div>
+  </div>
+  <div
+      v-if="isOrderModalOpen"
+      class="modal-overlay"
+      @click.self="closeOrderModal"
+  >
+    <div class="modal-card">
+      <button class="modal-close" @click="closeOrderModal">
+        ×
+      </button>
+
+      <h2>Залишити заявку на авто</h2>
+
+      <p class="modal-text">
+        Вкажіть номер телефону у форматі +380XXXXXXXXX.
+        Коментар можна залишити за бажанням.
+      </p>
+
+      <form class="form" @submit.prevent="createOrder">
+        <label class="field-label">
+          Номер телефону *
+        </label>
+
+        <input
+            v-model="orderForm.customerPhone"
+            class="input"
+            placeholder="+380991112233"
+        />
+
+        <label class="field-label">
+          Коментар
+        </label>
+
+        <textarea
+            v-model="orderForm.customerComment"
+            class="textarea"
+            maxlength="1000"
+            placeholder="Наприклад: хочу уточнити комплектацію, можливість огляду або умови доставки"
+        ></textarea>
+
+        <div class="comment-counter">
+          {{ orderForm.customerComment.length }}/1000
+        </div>
+
+        <div v-if="orderError" class="message message-error">
+          {{ orderError }}
+        </div>
+
+        <div v-if="orderSuccess" class="message message-success">
+          {{ orderSuccess }}
+        </div>
+
+        <div class="modal-actions">
+          <button
+              type="button"
+              class="btn cancel-btn"
+              @click="closeOrderModal"
+          >
+            Скасувати
+          </button>
+
+          <button
+              type="submit"
+              class="btn"
+              :disabled="orderLoading"
+          >
+            {{ orderLoading ? 'Надсилання...' : 'Відправити заявку' }}
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 </template>
@@ -194,6 +287,7 @@ import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 import { useNotifications } from '../composables/notifications'
 import { useComparison } from '../composables/comparison'
+
 
 
 const route = useRoute()
@@ -208,6 +302,8 @@ const selectedImageUrl = ref(null)
 
 const orderLoading = ref(false)
 const orderError = ref('')
+const isOrderModalOpen = ref(false)
+const orderSuccess = ref('')
 
 const orderForm = reactive({
   customerPhone: '',
@@ -253,27 +349,79 @@ async function fetchCar() {
   }
 }
 
+function validateOrderForm() {
+  const errors = []
+
+  const phoneRegex = /^\+380\d{9}$/
+
+  if (!orderForm.customerPhone.trim()) {
+    errors.push('Введіть номер телефону.')
+  } else if (!phoneRegex.test(orderForm.customerPhone.trim())) {
+    errors.push('Номер телефону має бути у форматі +380XXXXXXXXX.')
+  }
+
+  if (
+      orderForm.customerComment.trim() &&
+      orderForm.customerComment.trim().length < 10
+  ) {
+    errors.push('Коментар має містити мінімум 10 символів.')
+  }
+
+  if (orderForm.customerComment.length > 1000) {
+    errors.push('Коментар не повинен перевищувати 1000 символів.')
+  }
+
+  return errors
+}
+
 async function createOrder() {
   orderError.value = ''
+  orderSuccess.value = ''
+
+  const validationErrors = validateOrderForm()
+
+  if (validationErrors.length > 0) {
+    orderError.value = validationErrors.join(' ')
+    return
+  }
+
   orderLoading.value = true
 
   try {
-    await api.post(`/cars/${route.params.id}/orders`, {
-      customerPhone: orderForm.customerPhone,
-      customerComment: orderForm.customerComment
+    const response = await api.post(`/cars/${route.params.id}/orders`, {
+      customerPhone: orderForm.customerPhone.trim(),
+      customerComment: orderForm.customerComment.trim()
     })
 
     orderForm.customerPhone = ''
     orderForm.customerComment = ''
-    notifySuccess('Заявку успішно створено.')
+
+    orderSuccess.value = response.data.message
+    notifySuccess(response.data.message)
+
+    car.value.hasUserOrder = true
+    car.value.userOrderId = response.data.order.id
+    car.value.canCreateOrder = false
+
+    setTimeout(() => {
+      closeOrderModal()
+    }, 700)
   } catch (err) {
     const message = collectErrors(err, 'Не вдалося створити заявку.')
+
+    if (err.response?.data?.orderId) {
+      car.value.hasUserOrder = true
+      car.value.userOrderId = err.response.data.orderId
+      car.value.canCreateOrder = false
+    }
+
     orderError.value = message
     notifyError(message)
   } finally {
     orderLoading.value = false
   }
 }
+
 async function addToFavorites() {
   try {
     const response = await api.post(`/cars/${route.params.id}/favorite`)
@@ -306,6 +454,18 @@ function handleAddToComparison() {
 function handleRemoveFromComparison() {
   const result = removeFromComparison(car.value.id)
   notifySuccess(result.message)
+}
+
+function openOrderModal() {
+  orderError.value = ''
+  orderSuccess.value = ''
+  isOrderModalOpen.value = true
+}
+
+function closeOrderModal() {
+  isOrderModalOpen.value = false
+  orderError.value = ''
+  orderSuccess.value = ''
 }
 
 onMounted(() => {
@@ -494,5 +654,107 @@ h2 {
 
 .compare-main-btn {
   background: #111827;
+}
+
+.order-cta {
+  padding: 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eff6ff, #ffffff);
+  border: 1px solid #dbeafe;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+}
+
+.order-cta h2 {
+  margin: 0 0 8px;
+}
+
+.order-cta p {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.order-main-btn {
+  white-space: nowrap;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(17, 24, 39, 0.62);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.modal-card {
+  width: min(520px, 100%);
+  position: relative;
+  background: white;
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.modal-card h2 {
+  margin: 0 0 10px;
+}
+
+.modal-text {
+  margin: 0 0 18px;
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  border: none;
+  background: #f3f4f6;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.field-label {
+  font-weight: 700;
+  margin-bottom: -8px;
+}
+
+.comment-counter {
+  text-align: right;
+  color: #6b7280;
+  font-size: 13px;
+  margin-top: -10px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cancel-btn {
+  background: #6b7280;
+}
+
+@media (max-width: 768px) {
+  .order-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .order-main-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 </style>

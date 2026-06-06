@@ -16,10 +16,13 @@ use App\Service\NotificationService;
 class CarOrderController extends AbstractController
 {
     #[Route('/api/cars/{id}/orders', name: 'api_car_order_create', methods: ['POST'])]
+    #[Route('/api/cars/{id}/orders', name: 'api_car_order_create', methods: ['POST'])]
+    #[Route('/api/cars/{id}/orders', name: 'api_car_order_create', methods: ['POST'])]
     public function create(
         Car $car,
         Request $request,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        CarOrderRepository $orderRepository
     ): JsonResponse {
         $user = $this->getUser();
 
@@ -35,6 +38,15 @@ class CarOrderController extends AbstractController
             ], 422);
         }
 
+        $existingOrder = $orderRepository->findUserOrderForCar($user, $car);
+
+        if ($existingOrder) {
+            return $this->json([
+                'message' => 'Ви вже залишили заявку на цей автомобіль.',
+                'orderId' => $existingOrder->getId(),
+            ], 422);
+        }
+
         $data = json_decode($request->getContent(), true);
 
         if (!is_array($data)) {
@@ -44,12 +56,27 @@ class CarOrderController extends AbstractController
         }
 
         $customerPhone = trim((string) ($data['customerPhone'] ?? ''));
+        $customerComment = trim((string) ($data['customerComment'] ?? ''));
+
+        $errors = [];
 
         if ($customerPhone === '') {
+            $errors['customerPhone'][] = 'Номер телефону є обов’язковим.';
+        } elseif (!preg_match('/^\+380\d{9}$/', $customerPhone)) {
+            $errors['customerPhone'][] = 'Номер телефону має бути у форматі +380XXXXXXXXX.';
+        }
+
+        if ($customerComment !== '' && mb_strlen($customerComment) < 10) {
+            $errors['customerComment'][] = 'Коментар має містити мінімум 10 символів.';
+        }
+
+        if (mb_strlen($customerComment) > 1000) {
+            $errors['customerComment'][] = 'Коментар не повинен перевищувати 1000 символів.';
+        }
+
+        if (!empty($errors)) {
             return $this->json([
-                'errors' => [
-                    'customerPhone' => ['Номер телефону є обов’язковим.']
-                ]
+                'errors' => $errors
             ], 422);
         }
 
@@ -57,7 +84,7 @@ class CarOrderController extends AbstractController
         $order->setUser($user);
         $order->setCar($car);
         $order->setCustomerPhone($customerPhone);
-        $order->setCustomerComment($this->nullableString($data['customerComment'] ?? null));
+        $order->setCustomerComment($this->nullableString($customerComment));
 
         $entityManager->persist($order);
         $entityManager->flush();

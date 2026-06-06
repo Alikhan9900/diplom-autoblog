@@ -10,6 +10,7 @@ parameters:
     posts_upload_dir: '%kernel.project_dir%/public/uploads/posts'
     cars_upload_dir: '%kernel.project_dir%/public/uploads/cars'
 
+
 services:
     # default configuration for services in *this* file
     _defaults:

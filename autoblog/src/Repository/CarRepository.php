@@ -153,6 +153,13 @@ class CarRepository extends ServiceEntityRepository
             case 'year_desc':
                 $qb->orderBy('c.year', 'DESC');
                 break;
+            case 'days_on_lot_desc':
+                $qb->orderBy('c.arrivalDate', 'ASC');
+                break;
+
+            case 'days_on_lot_asc':
+                $qb->orderBy('c.arrivalDate', 'DESC');
+                break;
             case 'year_asc':
                 $qb->orderBy('c.year', 'ASC');
                 break;

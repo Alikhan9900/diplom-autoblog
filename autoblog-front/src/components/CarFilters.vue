@@ -126,6 +126,8 @@
         <option value="price_desc">Ціна ↓</option>
         <option value="year_desc">Рік ↓</option>
         <option value="year_asc">Рік ↑</option>
+        <option value="days_on_lot_desc">Довше стоять на майданчику</option>
+        <option value="days_on_lot_asc">Нещодавно на майданчику</option>
       </select>
     </div>
 

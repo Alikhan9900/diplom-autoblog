@@ -278,4 +278,29 @@ class CarRepository extends ServiceEntityRepository
             'pages' => (int) ceil($total / $limit),
         ];
     }
+
+    public function findSimilarCars(Car $car, int $limit = 3): array
+    {
+        return $this->createQueryBuilder('c')
+            ->andWhere('c.id != :currentCarId')
+            ->andWhere('c.status != :soldStatus')
+            ->andWhere(
+                'LOWER(c.brand) = LOWER(:brand) OR LOWER(c.bodyType) = LOWER(:bodyType)'
+            )
+            ->setParameter('currentCarId', $car->getId())
+            ->setParameter('soldStatus', Car::STATUS_SOLD)
+            ->setParameter('brand', $car->getBrand())
+            ->setParameter('bodyType', $car->getBodyType() ?? '')
+            ->orderBy(
+                'CASE
+                WHEN LOWER(c.brand) = LOWER(:brand) THEN 0
+                ELSE 1
+            END',
+                'ASC'
+            )
+            ->addOrderBy('c.createdAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
 }

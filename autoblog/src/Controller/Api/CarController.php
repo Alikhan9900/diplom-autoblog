@@ -233,6 +233,26 @@ class CarController extends AbstractController
         ]);
     }
 
+    #[Route('/{id}/similar', name: 'api_car_similar', methods: ['GET'])]
+    public function similar(
+        ?Car $car,
+        CarRepository $carRepository,
+        FavoriteCarRepository $favoriteCarRepository
+    ): JsonResponse {
+        if (!$car) {
+            return $this->json([
+                'message' => 'Автомобіль не знайдено.'
+            ], 404);
+        }
+
+        $similarCars = $carRepository->findSimilarCars($car, 3);
+
+        return $this->json(array_map(
+            fn (Car $similarCar) => $this->formatCar($similarCar, $favoriteCarRepository),
+            $similarCars
+        ));
+    }
+
     #[Route('/{id}', name: 'api_car_delete', methods: ['DELETE'])]
     public function delete(
         ?Car $car,
@@ -502,4 +522,6 @@ class CarController extends AbstractController
 
         return (float) $value;
     }
+
+
 }

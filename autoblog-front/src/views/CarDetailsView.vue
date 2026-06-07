@@ -85,7 +85,22 @@
         <h2>Технічні параметри</h2>
 
         <div class="details-grid">
-          <div><span>VIN</span><strong>{{ car.vin || '—' }}</strong></div>
+          <div class="detail-item vin-detail">
+            <span>VIN</span>
+
+            <strong class="vin-code">
+              {{ car.vin || '—' }}
+            </strong>
+
+            <button
+                v-if="car.vin"
+                class="copy-vin-btn"
+                type="button"
+                @click="copyVin"
+            >
+              Скопіювати
+            </button>
+          </div>
           <div><span>Паливо</span><strong>{{ car.fuelType || '—' }}</strong></div>
           <div><span>КПП</span><strong>{{ car.transmission || '—' }}</strong></div>
           <div><span>Привід</span><strong>{{ car.driveType || '—' }}</strong></div>
@@ -149,6 +164,37 @@
       <section v-if="car.description">
         <h2>Опис</h2>
         <p class="description">{{ car.description }}</p>
+      </section>
+
+      <section class="similar-section">
+        <div class="section-head">
+          <div>
+            <h2>Схожі автомобілі</h2>
+            <p class="meta-text">
+              Інші авто цієї ж марки або з подібним типом кузова.
+            </p>
+          </div>
+
+          <router-link to="/cars" class="section-link">
+            Усі авто →
+          </router-link>
+        </div>
+
+        <div v-if="similarLoading" class="message">
+          Завантаження схожих авто...
+        </div>
+
+        <div v-else-if="similarCars.length === 0" class="message">
+          Схожих автомобілів поки не знайдено.
+        </div>
+
+        <div v-else class="similar-grid">
+          <CarCard
+              v-for="similarCar in similarCars"
+              :key="similarCar.id"
+              :car="similarCar"
+          />
+        </div>
       </section>
 
       <section class="order-cta">
@@ -288,6 +334,7 @@ import api from '../api/axios'
 import { useAuth } from '../composables/auth'
 import { useNotifications } from '../composables/notifications'
 import { useComparison } from '../composables/comparison'
+import CarCard from '../components/CarCard.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 
 
@@ -300,6 +347,8 @@ const car = ref(null)
 const loading = ref(true)
 const error = ref('')
 const selectedImageUrl = ref(null)
+const similarCars = ref([])
+const similarLoading = ref(false)
 
 const orderLoading = ref(false)
 const orderError = ref('')
@@ -310,6 +359,19 @@ const orderForm = reactive({
   customerPhone: '',
   customerComment: ''
 })
+
+async function fetchSimilarCars() {
+  similarLoading.value = true
+
+  try {
+    const response = await api.get(`/cars/${route.params.id}/similar`)
+    similarCars.value = response.data
+  } catch {
+    similarCars.value = []
+  } finally {
+    similarLoading.value = false
+  }
+}
 
 function fullImageUrl(url) {
   return `http://127.0.0.1:8000${url}`
@@ -469,8 +531,23 @@ function closeOrderModal() {
   orderSuccess.value = ''
 }
 
-onMounted(() => {
-  fetchCar()
+async function copyVin() {
+  if (!car.value?.vin) {
+    notifyError('VIN відсутній.')
+    return
+  }
+
+  try {
+    await navigator.clipboard.writeText(car.value.vin)
+    notifySuccess('VIN скопійовано.')
+  } catch {
+    notifyError('Не вдалося скопіювати VIN.')
+  }
+}
+
+onMounted(async () => {
+  await fetchCar()
+  await fetchSimilarCars()
 })
 </script>
 
@@ -715,6 +792,60 @@ h2 {
   .order-main-btn {
     width: 100%;
     justify-content: center;
+  }
+}
+.copy-vin-btn {
+  width: fit-content;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #111827;
+  color: white;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.copy-vin-btn:hover {
+  background: #374151;
+}
+
+@media (max-width: 768px) {
+  .vin-detail {
+    grid-column: auto;
+  }
+}
+
+.similar-section {
+  display: grid;
+  gap: 18px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-end;
+}
+
+.section-head h2 {
+  margin: 0 0 6px;
+}
+
+.section-link {
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.similar-grid {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+@media (max-width: 768px) {
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 </style>

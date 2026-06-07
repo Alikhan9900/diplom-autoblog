@@ -26,6 +26,33 @@
             {{ car.statusLabel }} · {{ formatPrice(car.price, car.currency) }} · На майданчику {{ car.daysOnLot }} дн.
           </p>
 
+          <div class="quick-status-box">
+            <label>Швидка зміна статусу</label>
+
+            <div class="quick-status-row">
+              <select v-model="car.editStatus" class="select">
+                <option value="available">В наявності</option>
+                <option value="under_order">Під замовлення</option>
+                <option value="sold">Продано</option>
+                <option value="in_transit">В дорозі</option>
+                <option value="reserved">Заброньовано</option>
+              </select>
+
+              <button
+                  class="btn"
+                  @click="updateCarStatus(car)"
+              >
+                Оновити
+              </button>
+            </div>
+
+            <input
+                v-model="car.statusComment"
+                class="input"
+                placeholder="Коментар до зміни статусу"
+            />
+          </div>
+
           <p class="meta-text" v-if="car.carLot">
             Філія: {{ car.carLot.name }}, {{ car.carLot.city }}
           </p>
@@ -103,7 +130,11 @@ async function fetchCars() {
 
   try {
     const response = await api.get(`/cars?page=${pagination.value.page}&limit=${pagination.value.limit}`)
-    cars.value = response.data.items
+    cars.value = response.data.items.map((car) => ({
+      ...car,
+      editStatus: car.status,
+      statusComment: ''
+    }))
     pagination.value = response.data.pagination
   } catch {
     error.value = 'Не вдалося завантажити автомобілі.'
@@ -127,6 +158,31 @@ async function deleteCar(id) {
     await fetchCars()
   } catch (err) {
     notifyError(err.response?.data?.message || 'Не вдалося видалити автомобіль.')
+  }
+}
+
+async function updateCarStatus(car) {
+  if (car.editStatus === car.status) {
+    notifyError('Оберіть інший статус.')
+    return
+  }
+
+  try {
+    const response = await api.patch(`/cars/${car.id}/status`, {
+      status: car.editStatus,
+      comment: car.statusComment
+    })
+
+    notifySuccess(response.data.message)
+
+    const updatedCar = response.data.car
+
+    car.status = updatedCar.status
+    car.statusLabel = updatedCar.statusLabel
+    car.editStatus = updatedCar.status
+    car.statusComment = ''
+  } catch (err) {
+    notifyError(err.response?.data?.message || 'Не вдалося оновити статус авто.')
   }
 }
 
@@ -174,8 +230,36 @@ onMounted(() => {
     align-items: stretch;
   }
 }
+
 .admin-back-link {
   color: #2563eb;
   font-weight: 600;
+}
+
+.quick-status-box {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.quick-status-box label {
+  font-weight: 700;
+  color: #374151;
+}
+
+.quick-status-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .quick-status-row {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

@@ -95,6 +95,80 @@ class CarController extends AbstractController
         ]);
     }
 
+    #[Route('/{id}/status', name: 'api_car_update_status', methods: ['PATCH'])]
+    public function updateStatus(
+        ?Car $car,
+        Request $request,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        if (!$car) {
+            return $this->json([
+                'message' => 'Автомобіль не знайдено.'
+            ], 404);
+        }
+
+        $adminCheck = $this->checkAdminAccess();
+
+        if ($adminCheck !== null) {
+            return $adminCheck;
+        }
+
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            return $this->json([
+                'message' => 'Користувач не авторизований.'
+            ], 401);
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!is_array($data)) {
+            return $this->json([
+                'message' => 'Невірний JSON формат.'
+            ], 400);
+        }
+
+        $newStatus = (string) ($data['status'] ?? '');
+        $comment = trim((string) ($data['comment'] ?? ''));
+
+        if (!in_array($newStatus, Car::STATUSES, true)) {
+            return $this->json([
+                'errors' => [
+                    'status' => ['Некоректний статус автомобіля.']
+                ]
+            ], 422);
+        }
+
+        $oldStatus = $car->getStatus();
+
+        if ($oldStatus === $newStatus) {
+            return $this->json([
+                'message' => 'Статус автомобіля не змінено.',
+                'car' => $this->formatCar($car),
+            ]);
+        }
+
+        $car->setStatus($newStatus);
+        $car->setUpdatedAt(new \DateTimeImmutable());
+
+        $statusHistory = new CarStatusHistory();
+        $statusHistory->setCar($car);
+        $statusHistory->setOldStatus($oldStatus);
+        $statusHistory->setNewStatus($newStatus);
+        $statusHistory->setComment($comment !== '' ? $comment : 'Швидка зміна статусу з адмін-панелі.');
+        $statusHistory->setChangedBy($user);
+        $statusHistory->setChangedAt(new \DateTimeImmutable());
+
+        $entityManager->persist($statusHistory);
+        $entityManager->flush();
+
+        return $this->json([
+            'message' => 'Статус автомобіля успішно оновлено.',
+            'car' => $this->formatCar($car),
+        ]);
+    }
+
     #[Route('/{id}', name: 'api_car_show', methods: ['GET'])]
     public function show(
         ?Car $car,

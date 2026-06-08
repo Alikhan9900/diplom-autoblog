@@ -8,6 +8,7 @@
 
       <nav class="nav">
         <router-link to="/">Головна</router-link>
+        <router-link to="/about">Про платформу</router-link>
         <router-link to="/blog">Блог</router-link>
         <router-link to="/cars">Авто</router-link>
         <router-link to="/comparison">
@@ -79,7 +80,7 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api/axios'
 import { useAuth } from '../composables/auth'
@@ -89,6 +90,7 @@ import { useNotificationsApi } from '../composables/notificationsApi'
 const router = useRouter()
 
 const {
+  user,
   isAuthenticated,
   isAdmin,
   clearToken,
@@ -99,22 +101,57 @@ const { comparisonCount, refreshComparison } = useComparison()
 
 const {
   unreadCount,
-  fetchNotifications
+  fetchNotifications,
+  clearNotificationsState
 } = useNotificationsApi()
+
+let notificationsInterval = null
+
+async function loadNotificationsIfAuthenticated() {
+  if (!isAuthenticated.value) {
+    return
+  }
+
+  try {
+    await fetchNotifications()
+  } catch {
+  }
+}
+
+function startNotificationsPolling() {
+  stopNotificationsPolling()
+
+  notificationsInterval = setInterval(() => {
+    loadNotificationsIfAuthenticated()
+  }, 10000)
+}
+
+function stopNotificationsPolling() {
+  if (notificationsInterval) {
+    clearInterval(notificationsInterval)
+    notificationsInterval = null
+  }
+}
 
 async function fetchUser() {
   if (!isAuthenticated.value) {
     setUser(null)
+    clearNotificationsState()
     refreshComparison()
     return
   }
 
   try {
     const response = await api.get('/me')
+
     setUser(response.data)
+    refreshComparison()
+
+    await fetchNotifications()
   } catch {
     clearToken()
     setUser(null)
+    clearNotificationsState()
     refreshComparison()
   }
 }
@@ -122,19 +159,29 @@ async function fetchUser() {
 function logout() {
   clearToken()
   setUser(null)
+  clearNotificationsState()
   refreshComparison()
+  stopNotificationsPolling()
   router.push('/login')
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    loadNotificationsIfAuthenticated()
+  }
 }
 
 onMounted(async () => {
   await fetchUser()
 
-  if (isAuthenticated.value) {
-    try {
-      await fetchNotifications()
-    } catch {
-    }
-  }
+  startNotificationsPolling()
+
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+})
+
+onBeforeUnmount(() => {
+  stopNotificationsPolling()
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 

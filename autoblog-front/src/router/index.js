@@ -36,6 +36,7 @@ const router = createRouter({
     history: createWebHistory(),
     routes: [
         { path: '/', name: 'home', component: HomeView },
+
         { path: '/blog', name: 'blog', component: BlogView },
 
         { path: '/cars', name: 'cars', component: CarsView },

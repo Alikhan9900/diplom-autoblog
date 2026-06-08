@@ -23,12 +23,19 @@ class NotificationService
         ?int $relatedCarId = null
     ): Notification {
         $notification = new Notification();
+
         $notification->setUser($user);
         $notification->setTitle($title);
         $notification->setMessage($message);
         $notification->setType($type);
         $notification->setRelatedOrderId($relatedOrderId);
         $notification->setRelatedCarId($relatedCarId);
+
+        // Важливо для лічильника непрочитаних повідомлень
+        $notification->setIsRead(false);
+
+        // Важливо для сортування та відображення дати
+        $notification->setCreatedAt(new \DateTimeImmutable());
 
         $this->entityManager->persist($notification);
 

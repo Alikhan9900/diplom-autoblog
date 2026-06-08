@@ -1,45 +1,43 @@
 import { ref } from 'vue'
 
 const notifications = ref([])
-let nextId = 1
 
-function addNotification(message, type = 'info', duration = 3000) {
-    const id = nextId++
+function addNotification(type, message) {
+    const id = Date.now() + Math.random()
 
     notifications.value.push({
         id,
-        message,
-        type
+        type,
+        message
     })
 
     setTimeout(() => {
         removeNotification(id)
-    }, duration)
+    }, 4000)
 }
 
 function removeNotification(id) {
     notifications.value = notifications.value.filter((item) => item.id !== id)
 }
 
-function notifySuccess(message, duration = 3000) {
-    addNotification(message, 'success', duration)
+function notifySuccess(message) {
+    addNotification('success', message)
 }
 
-function notifyError(message, duration = 3500) {
-    addNotification(message, 'error', duration)
+function notifyError(message) {
+    addNotification('error', message)
 }
 
-function notifyInfo(message, duration = 3000) {
-    addNotification(message, 'info', duration)
+function notifyInfo(message) {
+    addNotification('info', message)
 }
 
 export function useNotifications() {
     return {
         notifications,
-        addNotification,
-        removeNotification,
         notifySuccess,
         notifyError,
-        notifyInfo
+        notifyInfo,
+        removeNotification
     }
 }

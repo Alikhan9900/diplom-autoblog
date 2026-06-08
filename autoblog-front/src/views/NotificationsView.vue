@@ -4,7 +4,7 @@
       <div>
         <h1 class="page-title">Повідомлення</h1>
         <p class="meta-text page-description">
-          Тут відображаються оновлення по ваших заявках та доставці автомобілів.
+          Тут відображаються оновлення по ваших заявках, автомобілях та доставці.
         </p>
       </div>
 
@@ -17,7 +17,9 @@
       </button>
     </div>
 
-    <div v-if="loading" class="message">Завантаження...</div>
+    <div v-if="loading" class="message">
+      Завантаження...
+    </div>
 
     <div v-else-if="error" class="message message-error">
       {{ error }}
@@ -37,20 +39,32 @@
           class="card notification-card"
           :class="{ unread: !item.isRead }"
       >
+        <div class="notification-icon" :class="`icon-${item.type}`">
+          {{ typeIcon(item.type) }}
+        </div>
+
         <div class="notification-main">
           <div class="notification-top">
-            <span class="type-badge" :class="`type-${item.type}`">
-              {{ typeLabel(item.type) }}
-            </span>
+            <div class="type-row">
+              <span class="type-badge" :class="`type-${item.type}`">
+                {{ typeLabel(item.type) }}
+              </span>
 
-            <span v-if="!item.isRead" class="unread-label">
-              Нове
+              <span v-if="!item.isRead" class="unread-label">
+                Нове
+              </span>
+            </div>
+
+            <span class="time-text">
+              {{ timeAgo(item.createdAt) }}
             </span>
           </div>
 
           <h2>{{ item.title }}</h2>
 
-          <p>{{ item.message }}</p>
+          <p class="notification-message">
+            {{ item.message }}
+          </p>
 
           <p class="meta-text">
             {{ formatDate(item.createdAt) }}
@@ -62,6 +76,7 @@
               v-if="item.relatedOrderId"
               :to="{ name: 'order-tracking', params: { id: item.relatedOrderId } }"
               class="btn"
+              @click="openNotification(item)"
           >
             Перейти до трекінгу
           </router-link>
@@ -70,6 +85,7 @@
               v-else-if="item.relatedCarId"
               :to="{ name: 'car-details', params: { id: item.relatedCarId } }"
               class="btn"
+              @click="openNotification(item)"
           >
             Перейти до авто
           </router-link>
@@ -79,7 +95,7 @@
               class="btn read-btn"
               @click="readOne(item.id)"
           >
-            Прочитано
+            Позначити прочитаним
           </button>
         </div>
       </article>
@@ -89,9 +105,9 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
+import EmptyState from '../components/EmptyState.vue'
 import { useNotificationsApi } from '../composables/notificationsApi'
 import { useNotifications } from '../composables/notifications'
-import EmptyState from '../components/EmptyState.vue'
 
 const {
   notifications,
@@ -121,6 +137,50 @@ function typeLabel(type) {
   return labels[type] || 'Повідомлення'
 }
 
+function typeIcon(type) {
+  const icons = {
+    order: '📋',
+    delivery: '📦',
+    system: '⚙️'
+  }
+
+  return icons[type] || '🔔'
+}
+
+function timeAgo(date) {
+  if (!date) return ''
+
+  const now = new Date()
+  const created = new Date(date)
+  const diffMs = now - created
+
+  const minutes = Math.floor(diffMs / 60000)
+  const hours = Math.floor(minutes / 60)
+  const days = Math.floor(hours / 24)
+
+  if (minutes < 1) {
+    return 'щойно'
+  }
+
+  if (minutes < 60) {
+    return `${minutes} хв тому`
+  }
+
+  if (hours < 24) {
+    return `${hours} год тому`
+  }
+
+  if (days === 1) {
+    return '1 день тому'
+  }
+
+  if (days < 5) {
+    return `${days} дні тому`
+  }
+
+  return `${days} днів тому`
+}
+
 async function loadNotifications() {
   loading.value = true
   error.value = ''
@@ -131,6 +191,15 @@ async function loadNotifications() {
     error.value = 'Не вдалося завантажити повідомлення.'
   } finally {
     loading.value = false
+  }
+}
+
+async function openNotification(item) {
+  if (!item.isRead) {
+    try {
+      await markAsRead(item.id)
+    } catch {
+    }
   }
 }
 
@@ -178,8 +247,8 @@ onMounted(() => {
 
 .notification-card {
   padding: 20px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   gap: 18px;
   align-items: flex-start;
   border-left: 5px solid transparent;
@@ -190,11 +259,44 @@ onMounted(() => {
   background: #eff6ff;
 }
 
+.notification-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  font-size: 26px;
+  background: #f3f4f6;
+}
+
+.icon-order {
+  background: #dbeafe;
+}
+
+.icon-delivery {
+  background: #dcfce7;
+}
+
+.icon-system {
+  background: #f3f4f6;
+}
+
+.notification-main {
+  min-width: 0;
+}
+
 .notification-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.type-row {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
 }
 
 .type-badge,
@@ -226,32 +328,57 @@ onMounted(() => {
   color: white;
 }
 
-.notification-card h2 {
-  margin: 0 0 8px;
+.time-text {
+  color: #6b7280;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
-.notification-card p {
+.notification-card h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+
+.notification-message {
+  margin: 0 0 8px;
   line-height: 1.6;
+  color: #374151;
 }
 
 .notification-actions {
   display: flex;
   gap: 10px;
   flex-direction: column;
+  min-width: 170px;
 }
 
 .read-btn {
   background: #111827;
 }
 
-@media (max-width: 768px) {
-  .page-head,
+@media (max-width: 900px) {
   .notification-card {
-    flex-direction: column;
+    grid-template-columns: auto 1fr;
   }
 
   .notification-actions {
+    grid-column: 1 / -1;
     width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-head {
+    flex-direction: column;
+  }
+
+  .notification-card {
+    grid-template-columns: 1fr;
+  }
+
+  .notification-icon {
+    width: 48px;
+    height: 48px;
   }
 }
 </style>
